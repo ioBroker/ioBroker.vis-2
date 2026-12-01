@@ -45,6 +45,8 @@ interface Row {
     colorOff?: string;
     /** The unit behind a reading, where the object carries none or the wrong one */
     unit?: string;
+    /** The places after the point of a number, where one is not enough - a cell voltage of 3.015 V */
+    digits?: number | string;
 }
 
 /**
@@ -135,6 +137,7 @@ function rowsOf(context: DeviceContext<ListRxData>): Row[] {
             iconOff: context.data[`rowIconOff${index}`],
             colorOff: context.data[`rowColorOff${index}`],
             unit: context.data[`rowUnit${index}`],
+            digits: context.data[`rowDigits${index}`],
         });
     }
 
@@ -168,8 +171,15 @@ function readingOf(row: Row, context: DeviceContext<ListRxData>): string {
 
     const number = asNumber(row.raw);
     if (number !== null) {
-        // a measured value with six places after the point is a wall of digits; one place is a reading
-        const written = Number.isInteger(number) ? `${number}` : number.toFixed(1);
+        const digits = asNumber(row.digits);
+        // a measured value with six places after the point is a wall of digits; one place is a reading,
+        // unless the row was told how many places it needs
+        const written =
+            digits !== null
+                ? number.toFixed(Math.min(Math.max(Math.round(digits), 0), 10))
+                : Number.isInteger(number)
+                  ? `${number}`
+                  : number.toFixed(1);
         // what the row was told the unit is; the object is asked only where it was not told
         const named_ = row.unit ?? row.common?.unit;
         return `${context.isFloatComma ? written.replace('.', ',') : written}${named_ ? ` ${named_}` : ''}`;
@@ -307,6 +317,14 @@ const listDevice = defineDeviceWidget<ListRxData>({
                 {
                     name: 'rowUnit',
                     label: 'unit',
+                    hidden: '["switch","button","delimiter"].includes(data["rowKind" + index])',
+                },
+                {
+                    name: 'rowDigits',
+                    type: 'number',
+                    label: 'digits',
+                    min: 0,
+                    max: 5,
                     hidden: '["switch","button","delimiter"].includes(data["rowKind" + index])',
                 },
             ],
