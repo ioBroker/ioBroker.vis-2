@@ -392,6 +392,9 @@ IOB_URL=http://192.168.178.45:8082 npm run start  # an ioBroker on another machi
     ### **WORK IN PROGRESS**
 -->
 ## Changelog
+### **WORK IN PROGRESS**
+* (@GermanBluefox) The version 2.20.14 was not published, because its tests could not install the new js-controller 8 with the old test tools; its changes come with this version (#752)
+
 ### 2.20.14 (2026-12-01)
 * (@GermanBluefox) A view in a jQui dialog, in tabs or in "View in widget" keeps the colors and the theme of a surrounding layout such as jaeger-design. Until now such a view used the standard theme of the project, so Material switches in a popup showed the standard blue instead of the theme color
 * (@GermanBluefox) Standard widget "List": every row can set its decimals. Until now a number was always rounded to one place, so a cell voltage of 3.015 V was shown as 3.0 V (#753)
