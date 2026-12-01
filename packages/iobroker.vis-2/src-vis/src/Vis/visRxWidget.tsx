@@ -932,6 +932,9 @@ export class VisRxWidget<
                 view={view}
                 visInWidget
                 theme={this.props.context.theme}
+                // a view in a dialog, a tab or a "view in widget" keeps the colors and the theme
+                // that a surrounding layout (e.g. jaeger-design) gives to the widget
+                customSettings={this.props.customSettings}
                 {...props}
             />
         );
