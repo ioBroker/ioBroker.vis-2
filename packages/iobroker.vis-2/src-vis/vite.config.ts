@@ -3,7 +3,7 @@ import react from '@vitejs/plugin-react';
 import commonjs from 'vite-plugin-commonjs';
 import { federation } from '@module-federation/vite';
 import { resolve, sep } from 'node:path';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { moduleFederationShared } from '@iobroker/types-vis-2/modulefederation.vis.config';
 import topLevelAwait from 'vite-plugin-top-level-await';
 
@@ -68,6 +68,63 @@ function preloadSharesPlugin(): Plugin {
     };
 }
 
+/**
+ * Loads the host's own `remoteEntry.js` under the version of vis-2: `./remoteEntry.js?v=2.20.16`.
+ *
+ * It is the one script of the build whose name carries no hash, so a cache that was allowed to keep it - iobroker.pro
+ * sent every file with a year of max-age, and a proxy may do the same - goes on handing out the remoteEntry.js of an
+ * older vis-2 next to the page of a newer one. The two do not fit together: the remoteEntry.js of 2.15.8 resolves
+ * `__mf_init____mf__virtual/...` while the shares of 2.20.8 wait on `__mf_init__virtual:mf:...mf_owner...`, so nothing
+ * ever resolved, and vis-2 stayed black over iobroker.pro without a single line in the log - in the app and in every
+ * browser that had opened it before the update. A new version is a new url that no cache has seen.
+ *
+ * Every reference changes together, or the browser loads the entry under two urls, which is two module instances and
+ * two federation hosts (see the comment on `federation()` below): the import in the hostInit chunk, in `renderChunk`
+ * so that the version goes into that chunk's hash as well, and the `modulepreload` of both pages. The build fails if
+ * a bare reference is left anywhere. The file keeps its name; mf-manifest.json still names it, which only a remote
+ * loading vis-2 would read.
+ */
+function versionedRemoteEntryPlugin(): Plugin {
+    const version: string = JSON.parse(readFileSync(resolve(__dirname, '..', 'package.json'), 'utf8')).version;
+    const query = `?v=${encodeURIComponent(version)}`;
+    // `"../remoteEntry.js"` in a chunk under assets/, `"./remoteEntry.js"` in the pages
+    const bare = /(["'`])((?:\.\.?\/)+)remoteEntry\.js\1/g;
+    const versioned = (code: string): string => code.replace(bare, `$1$2remoteEntry.js${query}$1`);
+
+    return {
+        name: 'vis-versioned-remote-entry',
+        apply: 'build',
+        enforce: 'post',
+        renderChunk(code) {
+            const changed = versioned(code);
+            return changed === code ? null : { code: changed, map: null };
+        },
+        generateBundle: {
+            order: 'post',
+            handler(_options, bundle) {
+                for (const file of Object.values(bundle)) {
+                    if (file.type === 'asset' && file.fileName.endsWith('.html') && typeof file.source === 'string') {
+                        file.source = versioned(file.source);
+                    }
+                }
+                for (const file of Object.values(bundle)) {
+                    const text =
+                        file.type === 'chunk'
+                            ? file.code
+                            : file.fileName.endsWith('.html') && typeof file.source === 'string'
+                              ? file.source
+                              : '';
+                    if (new RegExp(bare.source).test(text)) {
+                        this.error(
+                            `${file.fileName} still refers to remoteEntry.js without "${query}": the browser would load the federation host twice`,
+                        );
+                    }
+                }
+            },
+        },
+    };
+}
+
 export default defineConfig({
     plugins: [
         // The host name configured here is used verbatim by @module-federation/vite
@@ -127,6 +184,7 @@ export default defineConfig({
         commonjs(),
         devBackendPlugin(),
         preloadSharesPlugin(),
+        versionedRemoteEntryPlugin(),
     ],
     server: {
         port: PORT,

@@ -84,6 +84,15 @@
         }
 
         function setBackgroundColor() {
+            // `visConfigLoaded` can settle while the parser is still in the head - the two small scripts it waits
+            // for are often there before the rest of the page - and then there is no body to colour yet. That
+            // threw (`null is not an object (evaluating 'window.document.body...')`) locally and over
+            // iobroker.pro, right where a diagnostic log looks for the reason a page stays dark. The body gets
+            // its colour once it exists.
+            if (!window.document.body) {
+                window.document.addEventListener('DOMContentLoaded', setBackgroundColor, { once: true });
+                return;
+            }
             // The same answer as Utils.getThemeType() gives the app later: the theme chosen in this browser
             // (`App.themeName`), else the one of the system. `Editor.themeType` was read here, which nothing
             // writes any more, so the page took the colour of the system and a light theme sat on a black body.
