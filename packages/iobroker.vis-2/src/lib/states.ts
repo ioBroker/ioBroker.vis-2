@@ -453,13 +453,13 @@ function getUsedObjectIDsInWidget(views: Project, view: string, wid: AnyWidgetId
                 data[attr] &&
                 data[attr] !== 'nothing_selected'
             ) {
-                let isID = !!attr.match(/oid\d{0,2}$/);
+                let isID = !!attr.match(/oid\d*$/);
                 if (attr.startsWith('oid')) {
                     isID = true;
                 } else if (attr.startsWith('signals-oid-')) {
                     isID = true;
                 } else if (linkContext.widgetAttrInfo) {
-                    const _attr = attr.replace(/\d{0,2}$/, '');
+                    const _attr = attr.replace(/\d+$/, '');
                     if (
                         (linkContext.widgetAttrInfo[_attr] as RxWidgetInfoAttributesFieldID)?.type === 'id' &&
                         (linkContext.widgetAttrInfo[_attr] as RxWidgetInfoAttributesFieldID).noSubscribe !== true

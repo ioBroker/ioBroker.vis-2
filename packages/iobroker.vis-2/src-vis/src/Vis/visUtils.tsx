@@ -128,12 +128,12 @@ export function isLocalStateId(id: string): boolean {
  * @param widgetAttrInfo types of the widget attributes (only for react widgets known)
  */
 export function isIdAttribute(attr: string, widgetAttrInfo?: Record<string, RxWidgetInfoAttributesField>): boolean {
-    if (attr.match(/oid\d{0,2}$/) || attr.startsWith('oid') || attr.startsWith('signals-oid-')) {
+    if (attr.match(/oid\d*$/) || attr.startsWith('oid') || attr.startsWith('signals-oid-')) {
         return true;
     }
 
     if (widgetAttrInfo) {
-        const info = widgetAttrInfo[attr.replace(/\d{0,2}$/, '')] as RxWidgetInfoAttributesFieldID;
+        const info = widgetAttrInfo[attr.replace(/\d+$/, '')] as RxWidgetInfoAttributesFieldID;
         return info?.type === 'id' && info.noSubscribe !== true;
     }
 
