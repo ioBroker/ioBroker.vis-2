@@ -1073,5 +1073,7 @@
   "Cannot export project: %s": "Kan project niet exporteren: %s",
   "Cannot upload project: %s": "Kan project niet uploaden: %s",
   "project_transfer_timeout": "geen tijdig antwoord van de server. Een actuele web-adapter wacht zolang de server bezig is, werk hem bij.",
-  "project_transfer_disconnected": "de verbinding met de server is verbroken."
+  "project_transfer_disconnected": "de verbinding met de server is verbroken.",
+  "export_without_images": "zonder afbeeldingen",
+  "export_without_images_tooltip": "Laat de afbeeldingen van het project (png, jpg, svg, ...) weg, zodat het bestand klein blijft, bijvoorbeeld om het aan een issue toe te voegen. Geïmporteerd in dit systeem behoudt het project zijn afbeeldingen; op een ander systeem ontbreken ze."
 }

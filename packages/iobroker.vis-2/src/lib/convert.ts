@@ -1,5 +1,15 @@
-// this file is used by controller when build uploads
-export function stringify(name: string, data: string, isConvert: boolean, files: string[]): string {
+/**
+ * Prepare one file of a project for the export. js-controller calls it for every file it packs
+ * (`readDirAsZip`), the editor for the export without images.
+ *
+ * @param name path of the file, starting with the project: `main/vis-views.json`
+ * @param data content of the file
+ * @param isConvert anonymize the project: the `settings` of the export options
+ * @param files collects the pictures that the project takes from outside its folder. js-controller passes only three
+ *     arguments, so without a default every such picture threw and the anonymized `vis-views.json` was missing
+ *     in the archive
+ */
+export function stringify(name: string, data: string, isConvert: boolean, files: string[] = []): string {
     if (isConvert && name.match(/vis-views\.json$/)) {
         const parts = name.split('/');
         const project = parts.shift();

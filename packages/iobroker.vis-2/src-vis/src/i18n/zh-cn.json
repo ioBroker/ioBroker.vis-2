@@ -1073,5 +1073,7 @@
   "Cannot export project: %s": "无法导出项目：%s",
   "Cannot upload project: %s": "无法上传项目：%s",
   "project_transfer_timeout": "服务器未及时响应。新版 web 适配器会在服务器处理期间一直等待，请更新它。",
-  "project_transfer_disconnected": "与服务器的连接已断开。"
+  "project_transfer_disconnected": "与服务器的连接已断开。",
+  "export_without_images": "不含图片",
+  "export_without_images_tooltip": "不包含项目中的图片（png、jpg、svg 等），使文件保持较小，例如便于附加到 issue。导入到本系统时，项目保留已有的图片；在其他系统上则会缺少这些图片。"
 }

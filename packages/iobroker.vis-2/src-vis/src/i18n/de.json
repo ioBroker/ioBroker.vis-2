@@ -1148,5 +1148,7 @@
   "Cannot export project: %s": "Projekt kann nicht exportiert werden: %s",
   "Cannot upload project: %s": "Projekt kann nicht hochgeladen werden: %s",
   "project_transfer_timeout": "keine Antwort vom Server in der vorgesehenen Zeit. Ein aktueller Web-Adapter wartet, solange der Server noch arbeitet, bitte aktualisiere ihn.",
-  "project_transfer_disconnected": "die Verbindung zum Server wurde unterbrochen."
+  "project_transfer_disconnected": "die Verbindung zum Server wurde unterbrochen.",
+  "export_without_images": "ohne Bilder",
+  "export_without_images_tooltip": "Lässt die Bilder des Projekts (png, jpg, svg, ...) weg, damit die Datei klein bleibt, z. B. um sie an ein Issue anzuhängen. In dieses System importiert, behält das Projekt seine vorhandenen Bilder; auf einem anderen System fehlen sie."
 }

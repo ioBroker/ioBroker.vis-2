@@ -6,6 +6,8 @@ import {
     Tooltip,
     Menu,
     MenuItem,
+    Checkbox,
+    Divider,
     CircularProgress,
     type PopoverProps,
 } from '@mui/material';
@@ -27,7 +29,7 @@ import type { VisTheme } from '@iobroker/types-vis-2';
 import { downloadBlob } from '@/Utilities/downloadFile';
 import IODialog from '../../Components/IODialog';
 import ImportProjectDialog, { getLiveHost } from './ImportProjectDialog';
-import { base64ToBlob, describeTransferProblem, hostAnswerError } from './projectTransfer';
+import { base64ToBlob, describeTransferProblem, hostAnswerError, textOf } from './projectTransfer';
 import ProjectDialog from './ProjectDialog';
 import PermissionsDialog from './PermissionsDialog';
 
@@ -90,6 +92,7 @@ const ProjectsManager: React.FC<ProjectsManagerProps> = props => {
     const [dialogName, setDialogName] = useState<string>('');
     const [dialogProject, setDialogProject] = useState<string | null>(null);
     const [showExportDialog, setShowExportDialog] = useState<string | false | null>(null);
+    const [exportWithoutImages, setExportWithoutImages] = useState(false);
     const [showPermissionsDialog, setShowPermissionsDialog] = useState(false);
     const [anchorEl, setAnchorEl] = useState<PopoverProps['anchorEl']>(null);
     const [working, setWorking] = useState<string | boolean>(false);
@@ -121,7 +124,55 @@ const ProjectsManager: React.FC<ProjectsManagerProps> = props => {
         setDialogName(dialogDefaultName[type]);
     };
 
+    /**
+     * The name of the downloaded file. The import proposes the project name from it, so the export without images
+     * gets the same one
+     *
+     * @param projectName the project
+     */
+    const exportFileName = (projectName: string | false | null): string => {
+        const d = new Date();
+        const month = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${d.getFullYear()}-${month}-${day}-${projectName || 'main'}.zip`;
+    };
+
+    /**
+     * Export the project without its pictures: the editor reads the other files itself and packs them, the host is
+     * not asked. The archive stays small however many pictures the project has
+     *
+     * @param projectName the project
+     * @param isAnonymize anonymize the views as the export through the host does
+     */
+    const exportProjectWithoutImages = async (
+        projectName: string | false | null,
+        isAnonymize?: boolean,
+    ): Promise<void> => {
+        setWorking(projectName || false);
+        try {
+            // JSZip is loaded only when somebody exports like this
+            const { packProjectWithoutImages } = await import('./projectZip');
+            const zip = await packProjectWithoutImages(
+                props.socket,
+                `${props.adapterName}.${props.instance}`,
+                projectName || 'main',
+                !!isAnonymize,
+            );
+            downloadBlob(new Blob([zip], { type: 'application/zip' }), exportFileName(projectName));
+        } catch (e) {
+            window.alert(
+                I18n.t('Cannot export project: %s', describeTransferProblem(textOf(e) || 'no answer', I18n.t)),
+            );
+        } finally {
+            setWorking(false);
+        }
+    };
+
     const exportProject = async (projectName: string | false | null, isAnonymize?: boolean): Promise<void> => {
+        if (exportWithoutImages) {
+            await exportProjectWithoutImages(projectName, isAnonymize);
+            return;
+        }
         setWorking(projectName || false);
         const host = await getLiveHost(props.socket);
 
@@ -154,13 +205,7 @@ const ProjectsManager: React.FC<ProjectsManagerProps> = props => {
                     );
                     return;
                 }
-                const d = new Date();
-                const month = String(d.getMonth() + 1).padStart(2, '0');
-                const day = String(d.getDate()).padStart(2, '0');
-                downloadBlob(
-                    base64ToBlob(data, 'application/zip'),
-                    `${d.getFullYear()}-${month}-${day}-${projectName || 'main'}.zip`,
-                );
+                downloadBlob(base64ToBlob(data, 'application/zip'), exportFileName(projectName));
             },
         );
     };
@@ -171,6 +216,22 @@ const ProjectsManager: React.FC<ProjectsManagerProps> = props => {
             open={!!showExportDialog}
             anchorEl={anchorEl}
         >
+            <Tooltip
+                title={I18n.t('export_without_images_tooltip')}
+                placement="right"
+            >
+                <MenuItem onClick={() => setExportWithoutImages(!exportWithoutImages)}>
+                    <Checkbox
+                        size="small"
+                        checked={exportWithoutImages}
+                        tabIndex={-1}
+                        disableRipple
+                        sx={{ p: 0, mr: 1 }}
+                    />
+                    {I18n.t('export_without_images')}
+                </MenuItem>
+            </Tooltip>
+            <Divider />
             <MenuItem
                 onClick={async () => {
                     setAnchorEl(null);

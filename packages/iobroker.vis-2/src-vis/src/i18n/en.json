@@ -1148,5 +1148,7 @@
   "Cannot export project: %s": "Cannot export project: %s",
   "Cannot upload project: %s": "Cannot upload project: %s",
   "project_transfer_timeout": "no answer from the server in time. A current web adapter waits as long as the server is working on it, please update it.",
-  "project_transfer_disconnected": "the connection to the server was lost."
+  "project_transfer_disconnected": "the connection to the server was lost.",
+  "export_without_images": "without images",
+  "export_without_images_tooltip": "Leaves out the pictures of the project (png, jpg, svg, ...), so the file stays small, e.g. to attach it to an issue. Imported into this system, the project keeps the pictures it has; on another system they are missing."
 }

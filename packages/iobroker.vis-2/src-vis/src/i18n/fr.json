@@ -1073,5 +1073,7 @@
   "Cannot export project: %s": "Impossible d'exporter le projet : %s",
   "Cannot upload project: %s": "Impossible de téléverser le projet : %s",
   "project_transfer_timeout": "pas de réponse du serveur à temps. Un adaptateur web à jour attend tant que le serveur travaille, veuillez le mettre à jour.",
-  "project_transfer_disconnected": "la connexion au serveur a été perdue."
+  "project_transfer_disconnected": "la connexion au serveur a été perdue.",
+  "export_without_images": "sans images",
+  "export_without_images_tooltip": "Omet les images du projet (png, jpg, svg, ...) pour que le fichier reste petit, par exemple pour le joindre à une issue. Importé dans ce système, le projet garde ses images ; sur un autre système, elles manquent."
 }

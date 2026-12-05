@@ -28,8 +28,13 @@ export function hostAnswerError(answer: unknown): string | null {
     return textOf(answer) || 'no answer';
 }
 
-/** A value of an answer as text; an Error as its message with its name, like the server sends it */
-function textOf(value: unknown): string {
+/**
+ * A value of an answer, or what a request threw, as text; an Error as its message with its name, like the server
+ * sends it
+ *
+ * @param value - the value
+ */
+export function textOf(value: unknown): string {
     if (value === undefined || value === null || value === '' || value === false) {
         return '';
     }
@@ -56,6 +61,20 @@ export function describeTransferProblem(problem: string, translate: (word: strin
 }
 
 /**
+ * The bytes of a base64 text
+ *
+ * @param base64 - the text
+ */
+export function base64ToBytes(base64: string): Uint8Array<ArrayBuffer> {
+    const binary = atob(base64);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) {
+        bytes[i] = binary.charCodeAt(i);
+    }
+    return bytes;
+}
+
+/**
  * The ZIP file the host sent as base64, as a file to download.
  *
  * It used to be put into the address of a link as a `data:` URL - 67 MB of text in the DOM for a project of 50 MB,
@@ -65,10 +84,5 @@ export function describeTransferProblem(problem: string, translate: (word: strin
  * @param type - the MIME type of the file
  */
 export function base64ToBlob(base64: string, type: string): Blob {
-    const binary = atob(base64);
-    const bytes = new Uint8Array(binary.length);
-    for (let i = 0; i < binary.length; i++) {
-        bytes[i] = binary.charCodeAt(i);
-    }
-    return new Blob([bytes], { type });
+    return new Blob([base64ToBytes(base64)], { type });
 }

@@ -6,7 +6,8 @@
         "target": "esnext",
         "checkJs": false,
         "allowJs": false,
-        "rootDir": "./src",
+        // tsc only checks here (Vite builds), and the editor shares src/lib/convert.ts with the backend
+        "rootDir": "..",
         "noEmit": false,
         "outDir": "./build",
         "sourceMap": true,
