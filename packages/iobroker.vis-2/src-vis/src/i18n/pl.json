@@ -1069,5 +1069,9 @@
   "Click or drop another file to replace it": "Kliknij lub upuść inny plik, aby go zastąpić",
   "max. %s": "maks. %s",
   "Importing project ...": "Importowanie projektu ...",
-  "This can take a while": "To może chwilę potrwać"
+  "This can take a while": "To może chwilę potrwać",
+  "Cannot export project: %s": "Nie można wyeksportować projektu: %s",
+  "Cannot upload project: %s": "Nie można przesłać projektu: %s",
+  "project_transfer_timeout": "serwer nie odpowiedział na czas. Aktualny adapter web czeka, dopóki serwer pracuje, zaktualizuj go.",
+  "project_transfer_disconnected": "połączenie z serwerem zostało przerwane."
 }

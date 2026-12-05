@@ -397,6 +397,7 @@ IOB_URL=http://192.168.178.45:8082 npm run start  # an ioBroker on another machi
 * (@GermanBluefox) The page no longer throws `null is not an object (evaluating 'window.document.body...')` when its configuration arrives before the body: the background color is set once the body exists
 * (@GermanBluefox) Fixed detection of ID attributes with index >= 100 (e.g. jsontemplate) (#758)
 * (@GermanBluefox) The background of a view covers the whole page again when a kiosk browser styles the page itself. The Android app ioBroker.visu laid `background: white !important` over the page, so only the part that fitted into the window had the color of the view, and everything scrolled to, or shown after turning the device, was white
+* (@GermanBluefox) Export and import of a project report it when the server did not answer in time or the connection was lost. The web adapter 10 gave up on every request after 30 seconds and answered `timeout`, which vis-2 took for a success: the export of a large project stopped without a file and without a message. A web adapter with `@iobroker/ws-server` 4.6.0 waits as long as the host is still packing. The export is downloaded as a file instead of a `data:` address of the whole ZIP as text (#760)
 
 ### 2.20.15 (2026-12-01)
 * (@GermanBluefox) The version 2.20.14 was not published, because its tests could not install the new js-controller 8 with the old test tools; its changes come with this version (#752)

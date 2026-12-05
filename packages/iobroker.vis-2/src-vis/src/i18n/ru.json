@@ -1069,5 +1069,9 @@
   "Click or drop another file to replace it": "Нажмите или перетащите другой файл, чтобы заменить его",
   "max. %s": "макс. %s",
   "Importing project ...": "Импорт проекта ...",
-  "This can take a while": "Это может занять некоторое время"
+  "This can take a while": "Это может занять некоторое время",
+  "Cannot export project: %s": "Не удалось экспортировать проект: %s",
+  "Cannot upload project: %s": "Не удалось загрузить проект: %s",
+  "project_transfer_timeout": "сервер не ответил вовремя. Актуальный веб-адаптер ждёт, пока сервер работает, пожалуйста, обновите его.",
+  "project_transfer_disconnected": "соединение с сервером потеряно."
 }

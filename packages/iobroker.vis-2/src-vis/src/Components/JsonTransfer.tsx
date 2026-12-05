@@ -11,6 +11,8 @@ import { Check as CheckIcon, Download as DownloadIcon, FolderOpen as FolderOpenI
 
 import { IconCopyToClipboard, Utils, I18n, type ThemeType } from '@iobroker/gui-components';
 
+import { downloadBlob } from '@/Utilities/downloadFile';
+
 import IODialog from './IODialog';
 import CustomEditor from './CustomEditor';
 
@@ -21,15 +23,7 @@ import CustomEditor from './CustomEditor';
  * @param fileName - the name of the file
  */
 export function downloadJson(text: string, fileName: string): void {
-    const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = fileName;
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    // the browser has the file once the click is handled
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    downloadBlob(new Blob([text], { type: 'application/json' }), fileName);
 }
 
 interface JsonExportDialogProps {

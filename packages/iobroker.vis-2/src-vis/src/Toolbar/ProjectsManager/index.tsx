@@ -24,8 +24,10 @@ import { IconUpload, IconTrash, I18n, type ThemeType, type Connection } from '@i
 
 import type Editor from '@/Editor';
 import type { VisTheme } from '@iobroker/types-vis-2';
+import { downloadBlob } from '@/Utilities/downloadFile';
 import IODialog from '../../Components/IODialog';
 import ImportProjectDialog, { getLiveHost } from './ImportProjectDialog';
+import { base64ToBlob, describeTransferProblem, hostAnswerError } from './projectTransfer';
 import ProjectDialog from './ProjectDialog';
 import PermissionsDialog from './PermissionsDialog';
 
@@ -141,22 +143,24 @@ const ProjectsManager: React.FC<ProjectsManagerProps> = props => {
                     settings: isAnonymize,
                 },
             },
-            (data: { error?: string; data?: string }) => {
-                if (data.error) {
-                    setWorking(false);
-                    window.alert(data.error);
-                } else {
-                    const d = new Date();
-                    const month = String(d.getMonth() + 1).padStart(2, '0');
-                    const day = String(d.getDate()).padStart(2, '0');
-                    const date = `${d.getFullYear()}-${month}-${day}-`;
-                    setWorking(false);
-                    (window.$ as any)('body').append(
-                        `<a id="zip_download" href="data: application/zip;base64,${data.data}" download="${date}${projectName}.zip"></a>`,
+            // the host answers with an object, the socket itself with 'timeout' or 'disconnected' (#760)
+            (answer: { error?: string; data?: string } | string) => {
+                setWorking(false);
+                const problem = hostAnswerError(answer);
+                const data = typeof answer === 'object' ? answer?.data : undefined;
+                if (problem || !data) {
+                    window.alert(
+                        I18n.t('Cannot export project: %s', describeTransferProblem(problem || 'no answer', I18n.t)),
                     );
-                    document.getElementById('zip_download')?.click();
-                    document.getElementById('zip_download')?.remove();
+                    return;
                 }
+                const d = new Date();
+                const month = String(d.getMonth() + 1).padStart(2, '0');
+                const day = String(d.getDate()).padStart(2, '0');
+                downloadBlob(
+                    base64ToBlob(data, 'application/zip'),
+                    `${d.getFullYear()}-${month}-${day}-${projectName || 'main'}.zip`,
+                );
             },
         );
     };

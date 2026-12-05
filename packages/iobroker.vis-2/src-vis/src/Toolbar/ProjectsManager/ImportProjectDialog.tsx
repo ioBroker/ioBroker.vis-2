@@ -6,6 +6,18 @@ import { IconUpload, I18n, Confirm as ConfirmDialog, type Connection } from '@io
 import type Editor from '@/Editor';
 import UploadFile from '../../Components/UploadFile';
 import IODialog from '../../Components/IODialog';
+import { describeTransferProblem, hostAnswerError } from './projectTransfer';
+
+/**
+ * How long the dialog waits for the answer of the server before it gives up by itself.
+ *
+ * The pure web sockets of web 10 answer a request that takes too long with 'timeout' on their own, after 30
+ * seconds - or, from `@iobroker/ws-server` 4.6.0 on, as long as the server reports that it is still unpacking, up to
+ * 10 minutes. The dialog must not cut that short: its own 60 seconds ended the import of a large project with an
+ * error while the server was still writing it. This is only the last resort for a socket that never answers, like
+ * the socket.io of older web adapters.
+ */
+const IMPORT_TIMEOUT = 11 * 60_000;
 
 export const getLiveHost = async (socket: Connection): Promise<string | null> => {
     const res = await socket.getObjectViewSystem('host', 'system.host.', 'system.host.\u9999');
@@ -68,8 +80,8 @@ const ImportProjectDialog: React.FC<ImportProjectDialogProps> = props => {
             let timeout: ReturnType<typeof setTimeout> | null = setTimeout(() => {
                 timeout = null;
                 setWorking(false);
-                window.alert(I18n.t('Cannot upload project: timeout'));
-            }, 60_000);
+                window.alert(I18n.t('Cannot upload project: %s', describeTransferProblem('timeout', I18n.t)));
+            }, IMPORT_TIMEOUT);
 
             props.socket.getRawSocket().emit(
                 'sendToHost',
@@ -80,13 +92,15 @@ const ImportProjectDialog: React.FC<ImportProjectDialogProps> = props => {
                     name: projectName || 'main',
                     data: projectData?.split(',')[1] || '',
                 },
-                async (result: { error?: string }) => {
+                // the host answers with an object, the socket itself with 'timeout' or 'disconnected' (#760)
+                async (result: { error?: string } | string) => {
                     setWorking(false);
                     timeout && clearTimeout(timeout);
                     timeout = null;
 
-                    if (result.error) {
-                        window.alert(I18n.t('Cannot upload project: %s', result.error));
+                    const problem = hostAnswerError(result);
+                    if (problem) {
+                        window.alert(I18n.t('Cannot upload project: %s', describeTransferProblem(problem, I18n.t)));
                     } else if (props.projectName !== projectName || props.openNewProjectOnCreate) {
                         if (props.openNewProjectOnCreate) {
                             props.onClose(true, projectName); // open the new project immediately

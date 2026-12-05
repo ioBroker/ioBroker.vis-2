@@ -1069,5 +1069,9 @@
   "Click or drop another file to replace it": "Klik of sleep een ander bestand hierheen om het te vervangen",
   "max. %s": "max. %s",
   "Importing project ...": "Project wordt geïmporteerd ...",
-  "This can take a while": "Dit kan even duren"
+  "This can take a while": "Dit kan even duren",
+  "Cannot export project: %s": "Kan project niet exporteren: %s",
+  "Cannot upload project: %s": "Kan project niet uploaden: %s",
+  "project_transfer_timeout": "geen tijdig antwoord van de server. Een actuele web-adapter wacht zolang de server bezig is, werk hem bij.",
+  "project_transfer_disconnected": "de verbinding met de server is verbroken."
 }
