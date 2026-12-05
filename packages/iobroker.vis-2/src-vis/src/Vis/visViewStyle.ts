@@ -76,3 +76,21 @@ export function defaultViewBackgroundColor(
     }
     return customSettings?.themeType === 'dark' || themeMode === 'dark' ? '#000' : '#fff';
 }
+
+/**
+ * The background of the active view as declarations for `<html>`, to be set with priority `important`.
+ *
+ * The view itself is only as large as the window, and its widgets reach beyond it; what is scrolled to shows the
+ * canvas, which takes the background of `<html>`. A kiosk browser that styles the page lays its own background over
+ * that: the Android app ioBroker.visu inserted `html,body { background: white !important }`, which beats an inline
+ * style without priority - so only the part of the page that fitted into the window was black, and everything
+ * scrolled to was white. An inline declaration with `important` wins over every `important` of a style sheet.
+ *
+ * @param style - the background of the view, with camelCase names
+ * @returns the CSS names (kebab-case) with their values, without the empty ones
+ */
+export function documentBackgroundDeclarations(style: CSSProperties): [string, string][] {
+    return Object.entries(style)
+        .filter(([, value]) => value !== undefined && value !== null && value !== '')
+        .map(([name, value]) => [name.replace(/[A-Z]/g, letter => `-${letter.toLowerCase()}`), String(value)]);
+}

@@ -89,7 +89,12 @@ import {
     isSectionOpen,
     isSectionVisible,
 } from './visSections';
-import { applyViewStyleBindings, defaultViewBackgroundColor, getViewStyleStateIds } from './visViewStyle';
+import {
+    applyViewStyleBindings,
+    defaultViewBackgroundColor,
+    documentBackgroundDeclarations,
+    getViewStyleStateIds,
+} from './visViewStyle';
 import { hasWidthVisibility, isShownAtWidth } from './visWidthVisibility';
 import VisNavigation from './visNavigation';
 import { getBottomMenuInset, resolveNavigationSettings } from './visNavigationSettings';
@@ -4090,12 +4095,9 @@ class VisView extends React.Component<VisViewProps, VisViewState> {
             if (!window._lastAppliedStyle || window._lastAppliedStyle !== bgStyle) {
                 window._lastAppliedStyle = bgStyle;
                 window.document.documentElement.removeAttribute('style');
-                // apply background style to html
-                Object.keys(backgroundStyle).forEach(
-                    attr =>
-                        ((window.document.documentElement.style as Record<string, any>)[attr] = (
-                            backgroundStyle as Record<string, any>
-                        )[attr]),
+                // apply background style to html - as `important`, see documentBackgroundDeclarations()
+                documentBackgroundDeclarations(backgroundStyle).forEach(([name, value]) =>
+                    window.document.documentElement.style.setProperty(name, value, 'important'),
                 );
             }
             window.document.documentElement.className = backgroundClass;

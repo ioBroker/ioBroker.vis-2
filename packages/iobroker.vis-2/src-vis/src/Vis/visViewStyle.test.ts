@@ -2,7 +2,12 @@ import { describe, expect, it } from 'vitest';
 
 import type { ViewSettings } from '@iobroker/types-vis-2';
 
-import { applyViewStyleBindings, defaultViewBackgroundColor, getViewStyleStateIds } from './visViewStyle';
+import {
+    applyViewStyleBindings,
+    defaultViewBackgroundColor,
+    documentBackgroundDeclarations,
+    getViewStyleStateIds,
+} from './visViewStyle';
 
 const style = (props: Record<string, unknown>): ViewSettings['style'] => props;
 
@@ -78,5 +83,31 @@ describe('defaultViewBackgroundColor', () => {
         ).toBeNull();
         // a class that a binding makes empty is no class
         expect(defaultViewBackgroundColor({}, '  ', undefined, 'light')).toBe('#fff');
+    });
+});
+
+describe('documentBackgroundDeclarations', () => {
+    it('gives the CSS names of the background, to be set with priority on <html>', () => {
+        expect(
+            documentBackgroundDeclarations({
+                backgroundColor: '#000',
+                backgroundImage: 'url("../vis-2.0/main/bg.png")',
+                backgroundPositionX: '10px',
+                backgroundSize: '100px auto',
+            }),
+        ).toEqual([
+            ['background-color', '#000'],
+            ['background-image', 'url("../vis-2.0/main/bg.png")'],
+            ['background-position-x', '10px'],
+            ['background-size', '100px auto'],
+        ]);
+        expect(documentBackgroundDeclarations({ background: 'linear-gradient(#000, #333)' })).toEqual([
+            ['background', 'linear-gradient(#000, #333)'],
+        ]);
+    });
+
+    it('leaves out what is empty, which would only remove the property', () => {
+        expect(documentBackgroundDeclarations({ backgroundColor: '', backgroundImage: undefined })).toEqual([]);
+        expect(documentBackgroundDeclarations({})).toEqual([]);
     });
 });
