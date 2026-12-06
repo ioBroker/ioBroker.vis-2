@@ -392,6 +392,10 @@ IOB_URL=http://192.168.178.45:8082 npm run start  # an ioBroker on another machi
     ### **WORK IN PROGRESS**
 -->
 ## Changelog
+### **WORK IN PROGRESS**
+* (@GermanBluefox) The meter gauge (`tplJqplotGauge`) is laid out as the jqPlot widget did it again. Since it is drawn as SVG, it scaled a drawing of 460x280 into the widget: radii set in px, such as those of the colored bands, shrank with a smaller widget, so it looked like a small gauge inside a big one, and the title was written into the ring with `<br>` shown as text. The gauge is drawn in px of the real size now, with the title as HTML above it; the ticks run from min to max with small ticks between them, and the faint shadow of jqPlot is back (a shadow transparency of 0 turns it off)
+* (@GermanBluefox) The label of an input field (`tplValueInput`) with the look `outlined` - the one of every field that has no look set - is no longer cut off at the top, whatever the height of the widget. The look `filled` can be selected; the list offered `standard` twice
+
 ### 2.20.16 (2026-12-05)
 * (@GermanBluefox) The runtime and the editor load their own `remoteEntry.js` with the version of vis-2 in the address. It is the only script whose name does not change with an update, and a cache that kept it - iobroker.pro allowed a year - paired the `remoteEntry.js` of an older vis-2 with the page of a newer one: vis-2 then waited forever and stayed black without a single message, over iobroker.pro in the visu app and in every browser that had opened it before the update
 * (@GermanBluefox) The page no longer throws `null is not an object (evaluating 'window.document.body...')` when its configuration arrives before the body: the background color is set once the body exists

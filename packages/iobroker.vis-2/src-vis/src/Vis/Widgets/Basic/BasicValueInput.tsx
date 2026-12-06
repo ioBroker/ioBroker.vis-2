@@ -84,7 +84,7 @@ export default class BasicValueInput extends VisRxWidget<RxData, BasicValueInput
                             options: [
                                 { value: 'standard', label: 'standard' },
                                 { value: 'outlined', label: 'outlined' },
-                                { value: 'standard', label: 'standard' },
+                                { value: 'filled', label: 'filled' },
                             ],
                             default: 'standard',
                         },
@@ -206,10 +206,19 @@ export default class BasicValueInput extends VisRxWidget<RxData, BasicValueInput
                 />
             );
         } else {
+            // A widget without the setting has always been drawn `outlined`, the variant MUI takes when none is given
+            const variant = this.state.rxData.variant || 'outlined';
+            // The label of `outlined` sits on the top border and reaches 9px above the field: without room for it
+            // there, the widget, which clips its content, cut off its upper half whatever its height was.
+            const labelRoom = variant === 'outlined' && this.state.rxData.html_prepend ? 9 : 0;
             content = (
                 <TextField
                     type={this.state.rxData.numeric ? 'number' : 'text'}
-                    style={{ flexGrow: 1, height: '100%' }}
+                    style={{
+                        flexGrow: 1,
+                        height: labelRoom ? `calc(100% - ${labelRoom}px)` : '100%',
+                        marginTop: labelRoom,
+                    }}
                     sx={{
                         '& .MuiInputBase-root': {
                             height: '100%',
@@ -218,7 +227,7 @@ export default class BasicValueInput extends VisRxWidget<RxData, BasicValueInput
                         '& .MuiFormLabel-root': style,
                         '& .MuiFormHelperText-root': style,
                     }}
-                    variant={this.state.rxData.variant}
+                    variant={variant}
                     slotProps={{
                         inputLabel: {
                             shrink: true,
