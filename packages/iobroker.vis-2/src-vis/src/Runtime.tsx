@@ -747,6 +747,32 @@ export default class Runtime<
     }
 
     /**
+     * The widget the editor is opened for: `edit.html?<project>&widget=<id>#<view>`, like the links of admin to where
+     * a state is used. It is taken off the address, so it is selected once and not again whenever the project loads.
+     */
+    static takeWidgetOfPage(): string | null {
+        const match = window.location.search.match(/[?&]widget=([^&]*)/);
+        if (!match) {
+            return null;
+        }
+        const search = window.location.search.replace(match[0], '').replace(/^&/, '?');
+        try {
+            window.history.replaceState(
+                window.history.state,
+                '',
+                `${window.location.pathname}${search}${window.location.hash}`,
+            );
+        } catch {
+            // a sandboxed frame may not change the history
+        }
+        try {
+            return decodeURIComponent(match[1]);
+        } catch {
+            return match[1];
+        }
+    }
+
+    /**
      * Ask for the files of the project of this page while the page still starts.
      *
      * Over HTTP they do not need the socket (see readProjectFiles), so they can travel while the socket connects
@@ -919,7 +945,9 @@ export default class Runtime<
         } else if (
             project.___settings.openedViews &&
             !project.___settings.openedViews.includes(selectedView) &&
-            !this.state.runtime
+            !this.state.runtime &&
+            // a view named in the address gets a tab, as on a change of the address (see changeView)
+            selectedView !== currentPath.view
         ) {
             selectedView = project.___settings.openedViews[0];
             window.localStorage.setItem('selectedView', selectedView);
@@ -989,6 +1017,14 @@ export default class Runtime<
             historyCursor: 0,
             projectName,
         });
+
+        if (!this.state.runtime) {
+            // changeView selects the widgets remembered for the view
+            const widget = Runtime.takeWidgetOfPage();
+            if (widget && project[selectedView]?.widgets?.[widget as AnyWidgetId]) {
+                window.localStorage.setItem(`${projectName}.${selectedView}.widgets`, JSON.stringify([widget]));
+            }
+        }
 
         await this.changeView(selectedView);
 

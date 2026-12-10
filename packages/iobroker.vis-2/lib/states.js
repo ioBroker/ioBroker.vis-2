@@ -1,5 +1,8 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
+exports.replaceGroupAttr = replaceGroupAttr;
+exports.extractBinding = extractBinding;
+exports.getUsedObjectIDsInWidget = getUsedObjectIDsInWidget;
 exports.default = calcProjects;
 /**
  * Stringify-parse copy with type inference
@@ -11,11 +14,12 @@ function deepClone(obj) {
 }
 /**
  * Determine if the string is of form identifier:ioBrokerId, like, val:hm-rpc.0.device.channel.state
+ * (the same as `isIdBinding` of src-vis/src/Vis/visUtils.tsx)
  */
 function isIdBinding(
 /** the possible assignment to check */
 assignment) {
-    return !!assignment.match(/^[\d\w_]+:\s?[-.\d\w_#]+$/);
+    return !!assignment.match(/^[\w_]+:\s?[-._/ :!#$%&()+=@^{}|~\p{Ll}\p{Lu}\p{Nd}]+$/u);
 }
 function replaceGroupAttr(inputStr, groupAttrList) {
     let newString = inputStr;
@@ -257,7 +261,16 @@ function getWidgetGroup(views, view, widget) {
     const widgetKeys = Object.keys(widgets);
     return widgetKeys.find(w => widgets[w].data?.members?.includes(widget));
 }
-function getUsedObjectIDsInWidget(views, view, wid, linkContext) {
+/**
+ * Collect the IDs a widget uses into `linkContext`, like the runtime does for subscribing
+ *
+ * @param views - the project
+ * @param view - the view of the widget
+ * @param wid - the widget
+ * @param linkContext - collects the IDs
+ * @param onId - is told every ID with the attribute that holds it, see `getStateUsages`
+ */
+function getUsedObjectIDsInWidget(views, view, wid, linkContext, onId) {
     // Check all attributes
     const widget = deepClone(views[view].widgets[wid]);
     // fix error in naming
@@ -377,6 +390,7 @@ function getUsedObjectIDsInWidget(views, view, wid, linkContext) {
                         item.view = view;
                         item.widget = wid;
                         linkContext.bindings[systemOid].push(item);
+                        onId?.(systemOid, attr, true, widget);
                     }
                     const operation0 = item.operations?.[0];
                     // If we have more than one argument
@@ -387,6 +401,7 @@ function getUsedObjectIDsInWidget(views, view, wid, linkContext) {
                             if (!_systemOid) {
                                 continue;
                             }
+                            onId?.(_systemOid, attr, true, widget);
                             !linkContext.IDs.includes(_systemOid) && linkContext.IDs.push(_systemOid);
                             if (linkContext.byViews && !linkContext.byViews[view].includes(_systemOid)) {
                                 linkContext.byViews[view].push(_systemOid);
@@ -419,6 +434,7 @@ function getUsedObjectIDsInWidget(views, view, wid, linkContext) {
                 }
                 if (isID) {
                     if (!data[attr].startsWith('"')) {
+                        onId?.(data[attr], attr, false, widget);
                         if (!linkContext.IDs.includes(data[attr])) {
                             linkContext.IDs.push(data[attr]);
                         }
@@ -485,6 +501,7 @@ function getUsedObjectIDsInWidget(views, view, wid, linkContext) {
                     if (m) {
                         const _id = `groupAttr${m[1]}`;
                         if (data[_id]) {
+                            onId?.(data[_id], _id, false, widget);
                             if (!linkContext.IDs.includes(data[_id])) {
                                 linkContext.IDs.push(data[_id]);
                             }
@@ -517,6 +534,7 @@ function getUsedObjectIDsInWidget(views, view, wid, linkContext) {
                             item.view = view;
                             item.widget = wid;
                             linkContext.bindings[systemOid].push(item);
+                            onId?.(systemOid, cssAttr, true, widget);
                         }
                         const operation0 = item.operations?.[0];
                         if (operation0 && Array.isArray(operation0.arg)) {
@@ -526,6 +544,7 @@ function getUsedObjectIDsInWidget(views, view, wid, linkContext) {
                                 if (!_systemOid) {
                                     continue;
                                 }
+                                onId?.(_systemOid, cssAttr, true, widget);
                                 !linkContext.IDs.includes(_systemOid) && linkContext.IDs.push(_systemOid);
                                 if (linkContext.byViews && !linkContext.byViews[view].includes(_systemOid)) {
                                     linkContext.byViews[view].push(_systemOid);

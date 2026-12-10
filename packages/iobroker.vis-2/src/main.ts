@@ -25,6 +25,10 @@ import {
     projectInfo,
     rememberBrowser,
 } from './lib/help';
+import { type ProjectUsage, type StateUsagesAnswer, analyzeProject, collectStateUsages } from './lib/stateUsages';
+
+/** What `getStateUsages` keeps of a project: its usages, or why it has none; null if the folder holds no project */
+type ProjectUsages = { usages: ProjectUsage[]; error?: string } | null;
 
 function loadIoPack(): ioBroker.AdapterObject {
     const path = `${__dirname}/../io-package.json`;
@@ -147,6 +151,10 @@ class VisAdapter extends Adapter {
     private browsers = new Map<string, BrowserSeen>();
     /** The last `control.instance` and `control.data` a browser wrote before its `changedView` */
     private controlSeen = { instance: '', data: '' };
+    /** What `getStateUsages` found in each project, by its folder; forgotten when its `vis-views.json` changes */
+    private projectUsages = new Map<string, Promise<ProjectUsages>>();
+    /** The changes of the project files are followed, so `projectUsages` may be kept */
+    private projectFilesWatched = false;
     /** The AI assistant of the editor: providers, keys and the pushed answers, see `@iobroker/ai-core` */
     private ai = new AiBackend(this, {
         // the own keys, or the AI settings of the system (`system.ai`) that are set up once in admin
@@ -183,6 +191,7 @@ class VisAdapter extends Adapter {
                 },
             uiClientUnsubscribe: info => this.ai.onUiClientUnsubscribe(info),
             stateChange: (id, state) => this.onControlChange(id, state),
+            fileChange: (id, fileName) => this.onProjectFileChange(id, fileName),
         };
 
         super({
@@ -275,6 +284,17 @@ class VisAdapter extends Adapter {
         if (msg?.command === 'help' && msg.callback) {
             const help = await this.helpAnswer().catch(e => `Cannot collect the help: ${(e as Error).message}`);
             this.sendTo(msg.from, msg.command, { help, commands: HELP_COMMANDS }, msg.callback);
+            return;
+        }
+        if (msg?.command === 'getStateUsages') {
+            // admin asks where the views use states (common.supportedMessages.stateUsages): without ids for all of
+            // them whenever its object browser opens, so the projects are analyzed only after they changed
+            if (msg.callback) {
+                const answer = await this.getStateUsages(msg.message).catch(
+                    (e): StateUsagesAnswer => ({ version: 1, usages: [], error: (e as Error).message }),
+                );
+                this.sendTo(msg.from, msg.command, answer, msg.callback);
+            }
             return;
         }
         if (msg?.command === 'checkLicense' && msg.message && msg.callback) {
@@ -382,6 +402,109 @@ class VisAdapter extends Adapter {
             browsers: [...this.browsers.values()],
             now: Date.now(),
         });
+    }
+
+    /** Follow the changes of the projects, so `getStateUsages` analyzes a project only after it changed */
+    async watchProjects(): Promise<void> {
+        try {
+            await this.subscribeForeignFiles(this.namespace, '*/vis-views.json');
+            this.projectFilesWatched = true;
+        } catch (e) {
+            this.log.warn(`Cannot follow the changes of the projects: ${(e as Error).message}`);
+        }
+    }
+
+    /**
+     * A project file was written or deleted: its usages are analyzed again when they are asked for
+     *
+     * @param id - the owner of the file, e.g. "vis-2.0"
+     * @param fileName - e.g. "main/vis-views.json"
+     */
+    onProjectFileChange(id: string, fileName: string): void {
+        const project =
+            id === this.namespace && typeof fileName === 'string' && fileName.match(/^\/*([^/]+)\/vis-views\.json$/);
+        if (project) {
+            this.projectUsages.delete(project[1]);
+        }
+    }
+
+    /**
+     * Where the views of all projects use states and objects, the answer to `getStateUsages`
+     *
+     * @param request - `{ids?, lang?}`: only the usages of these IDs; the language of the places
+     */
+    async getStateUsages(request: unknown): Promise<StateUsagesAnswer> {
+        const started = Date.now();
+        const { ids, lang } = (request && typeof request === 'object' ? request : {}) as Record<string, unknown>;
+        let dirs: ioBroker.ReadDirResult[] = [];
+        try {
+            dirs = (await this.readDirAsync(this.namespace, '')).filter(dir => dir.isDir);
+        } catch (e) {
+            // no files yet
+            if (!/not exist/i.test((e as Error).message)) {
+                return { version: 1, usages: [], error: `Cannot read the projects: ${(e as Error).message}` };
+            }
+        }
+        dirs.sort((a, b) => a.file.localeCompare(b.file));
+
+        // the folders that are gone
+        const names = new Set(dirs.map(dir => dir.file));
+        for (const name of this.projectUsages.keys()) {
+            if (!names.has(name)) {
+                this.projectUsages.delete(name);
+            }
+        }
+
+        const projects: { name: string; usages: ProjectUsage[] }[] = [];
+        const errors: string[] = [];
+        for (const { file: name } of dirs) {
+            let analysis = this.projectFilesWatched ? this.projectUsages.get(name) : undefined;
+            if (!analysis) {
+                analysis = this.readProjectUsages(name);
+                if (this.projectFilesWatched) {
+                    this.projectUsages.set(name, analysis);
+                }
+            }
+            const result = await analysis;
+            if (result) {
+                projects.push({ name, usages: result.usages });
+                if (result.error) {
+                    errors.push(result.error);
+                }
+            }
+        }
+
+        const usages = collectStateUsages({
+            projects,
+            ids: Array.isArray(ids) ? ids.filter((id): id is string => typeof id === 'string' && !!id) : undefined,
+            lang: typeof lang === 'string' ? (lang as ioBroker.Languages) : undefined,
+        });
+        this.log.debug(
+            `getStateUsages: ${usages.length} usages in ${projects.length} projects in ${Date.now() - started} ms`,
+        );
+        return { version: 1, usages, ...(errors.length ? { error: errors.join('; ') } : {}) };
+    }
+
+    /**
+     * Analyze one project
+     *
+     * @param name - the folder of the project
+     * @returns its usages, null if the folder holds no project
+     */
+    async readProjectUsages(name: string): Promise<ProjectUsages> {
+        let text: string;
+        try {
+            const { file } = await this.readFileAsync(this.namespace, `${name}/vis-views.json`);
+            text = file.toString();
+        } catch {
+            // a folder without a project, e.g. of images
+            return null;
+        }
+        try {
+            return { usages: analyzeProject(JSON.parse(text)) };
+        } catch (e) {
+            return { usages: [], error: `Cannot analyze the project "${name}": ${(e as Error).message}` };
+        }
     }
 
     static collectWidgetSets(
@@ -1580,6 +1703,7 @@ if (typeof exports !== 'undefined') {
         // the credentials of the assistant follow the credential manager from here on
         await this.ai.start();
         await this.watchBrowsers();
+        await this.watchProjects();
 
         const visObj = await this.getForeignObjectAsync('vis-2');
         await this.setForeignStateAsync('system.adapter.vis-2.upload', 0, true);

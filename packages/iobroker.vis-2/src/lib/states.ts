@@ -11,6 +11,7 @@ import type {
     VisBindingOperationType,
     VisLinkContextBinding,
     VisStateUsage,
+    Widget,
     WidgetData,
 } from '@iobroker/types-vis-2';
 import type { Client as ObjectsClient } from '@iobroker/db-objects-redis';
@@ -27,15 +28,19 @@ function deepClone<T extends Record<string, any>>(obj: T): T {
 
 /**
  * Determine if the string is of form identifier:ioBrokerId, like, val:hm-rpc.0.device.channel.state
+ * (the same as `isIdBinding` of src-vis/src/Vis/visUtils.tsx)
  */
 function isIdBinding(
     /** the possible assignment to check */
     assignment: string,
 ): boolean {
-    return !!assignment.match(/^[\d\w_]+:\s?[-.\d\w_#]+$/);
+    return !!assignment.match(/^[\w_]+:\s?[-._/ :!#$%&()+=@^{}|~\p{Ll}\p{Lu}\p{Nd}]+$/u);
 }
 
-function replaceGroupAttr(inputStr: string, groupAttrList: WidgetData): { doesMatch: boolean; newString: string } {
+export function replaceGroupAttr(
+    inputStr: string,
+    groupAttrList: WidgetData,
+): { doesMatch: boolean; newString: string } {
     let newString = inputStr;
     let match = false;
     // old style: groupAttr0, groupAttr1, groupAttr2, ...
@@ -70,7 +75,7 @@ function replaceGroupAttr(inputStr: string, groupAttrList: WidgetData): { doesMa
     return { doesMatch: match, newString };
 }
 
-function extractBinding(format: string): VisBinding[] | null {
+export function extractBinding(format: string): VisBinding[] | null {
     const oid = format.match(/{(.+?)}/g);
     let result: VisBinding[] | null = null;
 
@@ -283,7 +288,33 @@ function getWidgetGroup(views: Project, view: string, widget: AnyWidgetId): Grou
     return widgetKeys.find(w => widgets[w].data?.members?.includes(widget)) as GroupWidgetId;
 }
 
-function getUsedObjectIDsInWidget(views: Project, view: string, wid: AnyWidgetId, linkContext: VisStateUsage): void {
+/**
+ * Called for every ID a widget uses, see getUsedObjectIDsInWidget()
+ *
+ * @param id - the ID, as it is written
+ * @param attr - the attribute of `data` or `style` that holds it
+ * @param binding - the ID is in a binding like `{id}` (of `data` or `style`), not the value of an ID attribute
+ * @param widget - the widget after the conversions of old widgets, e.g. `tplBulbOnOff` is `tplBulbOnOffCtrl` with
+ *   `readOnly` set
+ */
+export type UsedObjectIdVisitor = (id: string, attr: string, binding: boolean, widget: Widget) => void;
+
+/**
+ * Collect the IDs a widget uses into `linkContext`, like the runtime does for subscribing
+ *
+ * @param views - the project
+ * @param view - the view of the widget
+ * @param wid - the widget
+ * @param linkContext - collects the IDs
+ * @param onId - is told every ID with the attribute that holds it, see `getStateUsages`
+ */
+export function getUsedObjectIDsInWidget(
+    views: Project,
+    view: string,
+    wid: AnyWidgetId,
+    linkContext: VisStateUsage,
+    onId?: UsedObjectIdVisitor,
+): void {
     // Check all attributes
     const widget = deepClone(views[view].widgets[wid]);
 
@@ -422,6 +453,7 @@ function getUsedObjectIDsInWidget(views: Project, view: string, wid: AnyWidgetId
                         item.widget = wid;
 
                         linkContext.bindings[systemOid].push(item);
+                        onId?.(systemOid, attr, true, widget);
                     }
                     const operation0: VisBindingOperation | undefined = item.operations?.[0];
 
@@ -433,6 +465,7 @@ function getUsedObjectIDsInWidget(views: Project, view: string, wid: AnyWidgetId
                             if (!_systemOid) {
                                 continue;
                             }
+                            onId?.(_systemOid, attr, true, widget);
 
                             !linkContext.IDs.includes(_systemOid) && linkContext.IDs.push(_systemOid);
 
@@ -470,6 +503,7 @@ function getUsedObjectIDsInWidget(views: Project, view: string, wid: AnyWidgetId
 
                 if (isID) {
                     if (!data[attr].startsWith('"')) {
+                        onId?.(data[attr], attr, false, widget);
                         if (!linkContext.IDs.includes(data[attr])) {
                             linkContext.IDs.push(data[attr]);
                         }
@@ -539,6 +573,7 @@ function getUsedObjectIDsInWidget(views: Project, view: string, wid: AnyWidgetId
                     if (m) {
                         const _id = `groupAttr${m[1]}`;
                         if (data[_id]) {
+                            onId?.(data[_id], _id, false, widget);
                             if (!linkContext.IDs.includes(data[_id])) {
                                 linkContext.IDs.push(data[_id]);
                             }
@@ -575,6 +610,7 @@ function getUsedObjectIDsInWidget(views: Project, view: string, wid: AnyWidgetId
                             item.widget = wid;
 
                             linkContext.bindings[systemOid].push(item);
+                            onId?.(systemOid, cssAttr, true, widget);
                         }
 
                         const operation0: VisBindingOperation | undefined = item.operations?.[0];
@@ -588,6 +624,7 @@ function getUsedObjectIDsInWidget(views: Project, view: string, wid: AnyWidgetId
                                 if (!_systemOid) {
                                     continue;
                                 }
+                                onId?.(_systemOid, cssAttr, true, widget);
 
                                 !linkContext.IDs.includes(_systemOid) && linkContext.IDs.push(_systemOid);
 
