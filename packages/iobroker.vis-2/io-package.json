@@ -136,7 +136,8 @@
     ],
     "messagebox": true,
     "supportedMessages": {
-      "help": true
+      "help": true,
+      "stateUsages": true
     },
     "readme": "https://github.com/iobroker/iobroker.vis-2/blob/master/README.md",
     "authors": [

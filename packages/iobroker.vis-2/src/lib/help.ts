@@ -7,6 +7,7 @@
 /** The commands `processMessage` answers for others than the editor (`checkLicense` and `ai:*` are its own) */
 export const HELP_COMMANDS: { command: string; write: boolean }[] = [
     { command: 'help', write: false },
+    { command: 'getStateUsages', write: false },
     { command: 'rebuild', write: true },
 ];
 
@@ -162,8 +163,9 @@ export function helpText(options: {
         `after changeView read ${ns}.control.data: if it stays as it was, no browser of that ID is open, or the view`,
         'was shown already, or it has no such view.',
         '',
-        `Commands (send_to ${ns}): help (this text, only reads); rebuild (builds the widget pages anew after a widget set`,
-        'was installed or changed; only when the user asks for it).',
+        `Commands (send_to ${ns}): help (this text, only reads); getStateUsages (message {"ids": [...], "lang": "en"},`,
+        'both optional: which widgets and views of which projects use which states, as admin shows it; only reads);',
+        'rebuild (builds the widget pages anew after a widget set was installed or changed; only when the user asks).',
         '',
     ];
 
