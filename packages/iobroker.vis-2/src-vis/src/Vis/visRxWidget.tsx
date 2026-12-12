@@ -413,23 +413,13 @@ export class VisRxWidget<
             return newState;
         }
 
+        // An update is planned already: it takes `this.newState` as it is then, so this change too. The timer must
+        // not start again: a state that changes more often than every 50 ms would never be shown (#762).
         if (this.updateTimer) {
-            clearTimeout(this.updateTimer);
-            this.updateTimer = undefined;
+            return null;
         }
 
-        // compare: try reference equality first (newState may reuse the same object refs), fall back to stringify only on mismatch
-        const needsUpdate =
-            (this.state.values !== this.newState.values &&
-                JSON.stringify(this.state.values) !== JSON.stringify(this.newState.values)) ||
-            (this.state.rxData !== this.newState.rxData &&
-                JSON.stringify(this.state.rxData) !== JSON.stringify(this.newState.rxData)) ||
-            (this.state.rxStyle !== this.newState.rxStyle &&
-                JSON.stringify(this.state.rxStyle) !== JSON.stringify(this.newState.rxStyle)) ||
-            (this.state.applyBindings !== this.newState.applyBindings &&
-                JSON.stringify(this.state.applyBindings) !== JSON.stringify(this.newState.applyBindings));
-
-        if (needsUpdate) {
+        if (this.differsFromState(this.newState)) {
             this.updateTimer = setTimeout(() => {
                 this.updateTimer = undefined;
                 const newState = this.newState ?? null;
@@ -450,6 +440,15 @@ export class VisRxWidget<
         }
 
         return null;
+    }
+
+    /** Whether the new state would show something else than the state: the same object first, else the JSON */
+    private differsFromState(newState: Partial<VisRxWidgetState & TState & { rxData: TRxData }>): boolean {
+        const state = this.state as Record<string, unknown>;
+        const next = newState as Record<string, unknown>;
+        return ['values', 'rxData', 'rxStyle', 'applyBindings'].some(
+            attr => state[attr] !== next[attr] && JSON.stringify(state[attr]) !== JSON.stringify(next[attr]),
+        );
     }
 
     applyBinding(stateId: string, newState: typeof this.state): void {

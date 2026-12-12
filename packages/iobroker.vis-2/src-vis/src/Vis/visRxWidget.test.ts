@@ -105,6 +105,20 @@ describe('VisRxWidget.onStateChanged', () => {
 
         expect(setStates).toHaveLength(0);
     });
+
+    // #762: every change started the 50 ms again, so a state that changes every 20 ms was never shown
+    it('shows a state that changes more often than every 50 ms at least every 50 ms', () => {
+        const { widget, setStates } = createWidget();
+
+        for (let val = 1; val <= 10; val++) {
+            widget.onStateChanged('a.0.fast', { val, ack: true });
+            vi.advanceTimersByTime(20);
+        }
+        vi.advanceTimersByTime(50);
+
+        // each update with the value the state had when it was due
+        expect(setStates.map(state => state.values['a.0.fast.val'])).toEqual([3, 6, 9, 10]);
+    });
 });
 
 describe('VisRxWidget subscriptions', () => {
