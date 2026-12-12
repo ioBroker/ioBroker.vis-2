@@ -179,6 +179,9 @@ const mediaDevice = defineDeviceWidget<MediaRxData>({
             </button>
         );
 
+        /** An icon of MUI is 24 pixels by itself: in a smaller box it sticks out to the right and below (#757) */
+        const fill: React.CSSProperties = { width: '100%', height: '100%' };
+
         return {
             accent,
             active: false,
@@ -241,7 +244,9 @@ const mediaDevice = defineDeviceWidget<MediaRxData>({
 
                         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10 }}>
                             {data.oidPrev
-                                ? round(<PreviousIcon />, () => context.setValue(data.oidPrev as string, true))
+                                ? round(<PreviousIcon style={fill} />, () =>
+                                      context.setValue(data.oidPrev as string, true),
+                                  )
                                 : null}
                             {round(
                                 <IconPlayPause
@@ -252,7 +257,7 @@ const mediaDevice = defineDeviceWidget<MediaRxData>({
                                 true,
                             )}
                             {data.oidNext
-                                ? round(<NextIcon />, () => context.setValue(data.oidNext as string, true))
+                                ? round(<NextIcon style={fill} />, () => context.setValue(data.oidNext as string, true))
                                 : null}
                         </div>
 
@@ -273,21 +278,24 @@ const mediaDevice = defineDeviceWidget<MediaRxData>({
                                             : undefined
                                     }
                                 >
-                                    {muted ? <MutedIcon /> : <VolumeIcon />}
+                                    {muted ? <MutedIcon style={fill} /> : <VolumeIcon style={fill} />}
                                 </span>
-                                <FatSlider
-                                    value={volume ?? volumeLimits.min}
-                                    min={volumeLimits.min}
-                                    max={volumeLimits.max}
-                                    step={volumeLimits.step}
-                                    color={accent}
-                                    disabled={context.editMode}
-                                    onChange={value => context.preview('oidVolume', value, true)}
-                                    onChangeCommitted={value => {
-                                        context.preview('oidVolume', value, false);
-                                        context.setValue(data.oidVolume as string, value);
-                                    }}
-                                />
+                                {/* at its minimum the knob stands half beside the rail, on the mute button (#757) */}
+                                <div style={{ flex: 1, minWidth: 0, padding: '0 10px' }}>
+                                    <FatSlider
+                                        value={volume ?? volumeLimits.min}
+                                        min={volumeLimits.min}
+                                        max={volumeLimits.max}
+                                        step={volumeLimits.step}
+                                        color={accent}
+                                        disabled={context.editMode}
+                                        onChange={value => context.preview('oidVolume', value, true)}
+                                        onChangeCommitted={value => {
+                                            context.preview('oidVolume', value, false);
+                                            context.setValue(data.oidVolume as string, value);
+                                        }}
+                                    />
+                                </div>
                             </div>
                         ) : null}
                     </div>
