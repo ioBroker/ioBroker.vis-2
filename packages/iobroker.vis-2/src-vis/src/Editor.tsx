@@ -147,6 +147,7 @@ import { isDevServer } from '@/Utilities/devServer';
 import MissingWidgetsDialog from '@/Components/MissingWidgetsDialog';
 import { isWebComponentType } from '@/Vis/WebComponents/webComponentSettings';
 import { canAutoScrollDuringDrop, pointerInViewPane, type ViewDropData } from '@/Utilities/viewDrop';
+import { findViewInPlaceOf } from '@/Utilities/viewRename';
 
 /**
  * Below this width of the work area palette and attributes no longer stand in columns beside the view but
@@ -1924,16 +1925,39 @@ export default class Editor extends Runtime<EditorProps, EditorState> {
     };
 
     undo = async (): Promise<void> => {
-        void this.setSelectedWidgets([]);
-        await this.changeProject(this.state.history[this.state.historyCursor - 1], true);
-        await this.setStateAsync({ historyCursor: this.state.historyCursor - 1 });
+        await this.restoreFromHistory(this.state.historyCursor - 1);
     };
 
     redo = async (): Promise<void> => {
-        void this.setSelectedWidgets([]);
-        await this.changeProject(this.state.history[this.state.historyCursor + 1], true);
-        await this.setStateAsync({ historyCursor: this.state.historyCursor + 1 });
+        await this.restoreFromHistory(this.state.historyCursor + 1);
     };
+
+    /**
+     * Put back the project of an entry of the history.
+     *
+     * Undoing or redoing a rename takes the selected view away, so the view that took its place is selected, and in
+     * the same render as the project (see renameView of ViewDialog) - a render with a selected view that is not in
+     * the project left the editor empty.
+     *
+     * The entry itself stays as it is: it may be the very object the store holds and has frozen, and changeProject
+     * writes a new `ts` into what it gets - a redo right after an undo failed with "Cannot assign to read only
+     * property 'ts'".
+     *
+     * @param cursor the entry of the history
+     */
+    async restoreFromHistory(cursor: number): Promise<void> {
+        if (!this.state.history[cursor]) {
+            return;
+        }
+        const project = deepClone(this.state.history[cursor]);
+        const view = findViewInPlaceOf(this.state.selectedView, store.getState().visProject, project);
+        await Promise.all([
+            this.setSelectedWidgets([]),
+            this.changeProject(project, true),
+            view !== null ? this.changeView(view) : undefined,
+        ]);
+        await this.setStateAsync({ historyCursor: cursor });
+    }
 
     toggleLockDragging = (): void => {
         window.localStorage.setItem('lockDragging', JSON.stringify(!this.state.lockDragging));
