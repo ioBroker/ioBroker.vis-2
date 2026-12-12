@@ -415,6 +415,8 @@
   "tank_full": "Pieno a",
   "tank_low": "Avvisa sotto",
   "tank_low_tooltip": "Sotto questo valore scheda e marcatore diventano rossi: una cisterna interessa prima di essere vuota, non dopo.",
+  "tank_high": "Avvisa sopra",
+  "tank_high_tooltip": "Sopra questo valore scheda e marcatore diventano rossi: per un serbatoio che non deve traboccare, come una fossa settica o un serbatoio di acque reflue.",
   "tank_value_bottom": "Sotto",
   "tank_value_inside": "Sulla barra",
   "tank_value_none": "Da nessuna parte",

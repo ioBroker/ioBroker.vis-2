@@ -415,6 +415,8 @@
   "tank_full": "Pełny przy",
   "tank_low": "Ostrzegaj poniżej",
   "tank_low_tooltip": "Poniżej tej wartości karta i znacznik robią się czerwone — zbiornik jest ciekawy, zanim się opróżni, nie potem.",
+  "tank_high": "Ostrzegaj powyżej",
+  "tank_high_tooltip": "Powyżej tej wartości karta i znacznik robią się czerwone — dla zbiornika, który nie może się przelać, np. szamba lub zbiornika na ścieki.",
   "tank_value_bottom": "Pod nim",
   "tank_value_inside": "Na słupku",
   "tank_value_none": "Nigdzie",

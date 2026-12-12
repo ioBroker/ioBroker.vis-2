@@ -415,6 +415,8 @@
   "tank_full": "Full at",
   "tank_low": "Warn below",
   "tank_low_tooltip": "Below this the card and the marker turn red — a tank is worth knowing about before it is empty, not after.",
+  "tank_high": "Warn above",
+  "tank_high_tooltip": "Above this the card and the marker turn red — for a tank that must not run over, such as a septic tank or a waste water tank.",
   "tank_value_bottom": "Below it",
   "tank_value_inside": "On the bar",
   "tank_value_none": "Nowhere",

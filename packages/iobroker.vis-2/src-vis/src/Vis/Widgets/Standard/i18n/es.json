@@ -415,6 +415,8 @@
   "tank_full": "Lleno en",
   "tank_low": "Avisar por debajo de",
   "tank_low_tooltip": "Por debajo, la tarjeta y el marcador se vuelven rojos: un depósito interesa antes de vaciarse, no después.",
+  "tank_high": "Avisar por encima de",
+  "tank_high_tooltip": "Por encima, la tarjeta y el marcador se vuelven rojos: para un depósito que no debe desbordarse, como una fosa séptica o un depósito de aguas residuales.",
   "tank_value_bottom": "Debajo",
   "tank_value_inside": "Sobre la barra",
   "tank_value_none": "En ningún sitio",

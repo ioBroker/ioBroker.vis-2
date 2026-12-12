@@ -415,6 +415,8 @@
   "tank_full": "满于",
   "tank_low": "低于此值告警",
   "tank_low_tooltip": "低于此值时卡片与标记变红——水箱值得在见底之前知道，而不是之后。",
+  "tank_high": "高于此值告警",
+  "tank_high_tooltip": "高于此值时卡片与标记变红——适用于不能溢出的储罐，例如化粪池或污水罐。",
   "tank_value_bottom": "在下方",
   "tank_value_inside": "在条上",
   "tank_value_none": "不显示",

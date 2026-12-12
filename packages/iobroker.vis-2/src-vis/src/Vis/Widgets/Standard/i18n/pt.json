@@ -415,6 +415,8 @@
   "tank_full": "Cheio em",
   "tank_low": "Avisar abaixo de",
   "tank_low_tooltip": "Abaixo disto o cartão e o marcador ficam vermelhos — um depósito interessa antes de esvaziar, não depois.",
+  "tank_high": "Avisar acima de",
+  "tank_high_tooltip": "Acima disto o cartão e o marcador ficam vermelhos — para um depósito que não pode transbordar, como uma fossa séptica ou um depósito de águas residuais.",
   "tank_value_bottom": "Por baixo",
   "tank_value_inside": "Sobre a barra",
   "tank_value_none": "Em lado nenhum",

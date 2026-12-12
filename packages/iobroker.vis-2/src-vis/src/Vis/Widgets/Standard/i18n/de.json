@@ -415,6 +415,8 @@
   "tank_full": "Voll bei",
   "tank_low": "Warnen unter",
   "tank_low_tooltip": "Darunter werden Karte und Marker rot — ein Tank ist vor dem Leerwerden interessant, nicht danach.",
+  "tank_high": "Warnen über",
+  "tank_high_tooltip": "Darüber werden Karte und Marker rot — für einen Tank, der nicht überlaufen darf, etwa eine Klärgrube oder einen Abwassertank.",
   "tank_value_bottom": "Darunter",
   "tank_value_inside": "Auf dem Balken",
   "tank_value_none": "Gar nicht",

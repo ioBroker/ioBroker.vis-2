@@ -415,6 +415,8 @@
   "tank_full": "Vol bij",
   "tank_low": "Waarschuwen onder",
   "tank_low_tooltip": "Daaronder worden kaart en marker rood — een tank is interessant vóór hij leeg is, niet erna.",
+  "tank_high": "Waarschuwen boven",
+  "tank_high_tooltip": "Daarboven worden kaart en marker rood — voor een tank die niet mag overlopen, zoals een septic tank of een afvalwatertank.",
   "tank_value_bottom": "Eronder",
   "tank_value_inside": "Op de balk",
   "tank_value_none": "Nergens",

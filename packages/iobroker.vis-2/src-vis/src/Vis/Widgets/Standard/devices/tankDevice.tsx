@@ -9,14 +9,18 @@ import { asNumber } from '../Base/controls/stateValue';
 import { defineDeviceWidget, type StandardRxData } from '../Base/defineDeviceWidget';
 import { limitsOf, toPercent } from '../Base/limits';
 
+import { isTankWarning } from './tankWarning';
+
 interface TankRxData extends StandardRxData {
     unit?: string;
     min?: number | string;
     max?: number | string;
     /** Places after the point */
     digits?: number | string;
-    /** Below this the tank is drawn as a warning */
+    /** At or below this the tank is drawn as a warning */
     low?: number | string;
+    /** At or above this the tank is drawn as a warning: a septic tank must not run over (#764) */
+    high?: number | string;
     /** Where the number stands: `right`, `top`, `bottom`, `inside` or `none` */
     valuePosition?: 'right' | 'top' | 'bottom' | 'inside' | 'none';
 }
@@ -26,7 +30,8 @@ interface TankRxData extends StandardRxData {
  *
  * It is a number between two ends like any other, but nobody reads it as a number - it is read as a height,
  * the way one looks at a tank. The scale beside the bar is what makes that reading exact, and `low` is what
- * turns it into a warning before the tank is empty rather than after.
+ * turns it into a warning before the tank is empty rather than after - or `high` before it runs over, for a
+ * septic tank or a waste water tank.
  *
  * What the ends are comes from the object where it says so; `min` and `max` are there to overrule it.
  */
@@ -54,6 +59,7 @@ const tankDevice = defineDeviceWidget<TankRxData>({
         { name: 'min', type: 'number', label: 'tank_empty' },
         { name: 'max', type: 'number', label: 'tank_full' },
         { name: 'low', type: 'number', label: 'tank_low', tooltip: 'tank_low_tooltip' },
+        { name: 'high', type: 'number', label: 'tank_high', tooltip: 'tank_high_tooltip' },
         { name: 'digits', type: 'number', label: 'digits', min: 0, max: 3 },
         {
             name: 'valuePosition',
@@ -80,9 +86,8 @@ const tankDevice = defineDeviceWidget<TankRxData>({
         const unit = data.unit || context.commonOf('oid')?.unit || '';
         const digits = asNumber(data.digits);
 
-        const low = asNumber(data.low);
-        const running = known && low !== null && value <= low;
-        const accent = !known ? accents.off : running ? accents.red : accents.blue;
+        const warning = isTankWarning(value, asNumber(data.low), asNumber(data.high));
+        const accent = !known ? accents.off : warning ? accents.red : accents.blue;
 
         const percent = known ? Math.round(toPercent(value, limits)) : null;
         const written = known ? value.toFixed(digits ?? (limits.max - limits.min > 20 ? 0 : 1)) : '--';
@@ -90,8 +95,8 @@ const tankDevice = defineDeviceWidget<TankRxData>({
 
         return {
             accent,
-            // a tank that is running out is worth a card in its colour; a full one is not
-            active: running,
+            // a tank that is running out or over is worth a card in its colour; an ordinary one is not
+            active: warning,
             icon: <TankIcon style={{ width: '100%', height: '100%' }} />,
             // the gauge writes the number itself; the other two layouts have no room for it
             body:

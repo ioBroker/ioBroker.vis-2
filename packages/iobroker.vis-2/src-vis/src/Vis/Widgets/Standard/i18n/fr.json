@@ -415,6 +415,8 @@
   "tank_full": "Plein à",
   "tank_low": "Avertir en dessous de",
   "tank_low_tooltip": "En dessous, la carte et le marqueur passent au rouge — une citerne intéresse avant d'être vide, pas après.",
+  "tank_high": "Avertir au-dessus de",
+  "tank_high_tooltip": "Au-dessus, la carte et le marqueur passent au rouge — pour une cuve qui ne doit pas déborder, comme une fosse septique ou une cuve d'eaux usées.",
   "tank_value_bottom": "En dessous",
   "tank_value_inside": "Sur la barre",
   "tank_value_none": "Nulle part",
