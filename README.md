@@ -392,7 +392,7 @@ IOB_URL=http://192.168.178.45:8082 npm run start  # an ioBroker on another machi
     ### **WORK IN PROGRESS**
 -->
 ## Changelog
-### **WORK IN PROGRESS**
+### 2.20.19 (2026-12-13)
 * (@GermanBluefox) Renaming a view no longer makes the editor load everything again. Its open tab kept the old name, and for a moment the editor showed a view that was no longer there: it dropped all its panels for that and loaded every object and widget set anew - on a large installation long enough to look as if the editor never finished loading. The view keeps its place in the list of views and its tab keeps its place among the open ones; undo and redo of the rename go back to the view under the other name instead of an empty editor, and a redo right after an undo no longer fails
 * (@GermanBluefox) A widget no longer stands still on a state that changes more often than every 50 ms (#762). Each change started the short wait before the widget is drawn anew, so the widget stood still as long as the changes kept coming and jumped on only in a pause - for a fast PLC value every few seconds, on all clients at the same time. Now it is drawn at least every 50 ms with the latest value
 * (@GermanBluefox) The fill level widget can also warn from above (#764): besides "Warn below" it has "Warn above", for a septic tank or a waste water tank that must not run over
@@ -416,10 +416,6 @@ IOB_URL=http://192.168.178.45:8082 npm run start  # an ioBroker on another machi
 
 ### 2.20.15 (2026-12-01)
 * (@GermanBluefox) The version 2.20.14 was not published, because its tests could not install the new js-controller 8 with the old test tools; its changes come with this version (#752)
-
-### 2.20.14 (2026-12-01)
-* (@GermanBluefox) A view in a jQui dialog, in tabs or in "View in widget" keeps the colors and the theme of a surrounding layout such as jaeger-design. Until now such a view used the standard theme of the project, so Material switches in a popup showed the standard blue instead of the theme color
-* (@GermanBluefox) Standard widget "List": every row can set its decimals. Until now a number was always rounded to one place, so a cell voltage of 3.015 V was shown as 3.0 V (#753)
 
 ## License
  Copyright (c) 2021-2026 Denis Haev, https://github.com/GermanBluefox <dogafox@gmail.com>,
