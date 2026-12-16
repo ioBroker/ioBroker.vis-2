@@ -174,6 +174,23 @@ describe('remote widget sets', () => {
             assert.strictEqual(log.lines.warn.length, 1);
             assert.match(log.lines.warn[0], /does not answer - using the copy of version 1\.0\.0/);
             assert.ok(!fs.existsSync(path.join(dir, 'iobroker.wattcycle.new')));
+            // the old copy is shown: nothing for the system health
+            assert.deepStrictEqual(failing.failed, []);
+        });
+
+        it('tells the system health about widgets that could not be fetched and have no copy', async () => {
+            const failing = cache(async () => {
+                throw new Error('host "remote-host" does not answer');
+            });
+            assert.deepStrictEqual(await failing.collect(adapters('1.0.0')), []);
+            assert.deepStrictEqual(failing.failed, [
+                { adapter: 'wattcycle', host: 'remote-host', error: 'host "remote-host" does not answer' },
+            ]);
+
+            // fetched at the next rebuild
+            const good = cache(fakeFetch(() => ({ 'a.js': '' })).fetchAdapterDir);
+            await good.collect(adapters('1.0.0'));
+            assert.deepStrictEqual(good.failed, []);
         });
 
         it('uses the copy while no host with the adapter runs', async () => {
