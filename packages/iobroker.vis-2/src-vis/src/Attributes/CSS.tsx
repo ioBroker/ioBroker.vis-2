@@ -10,6 +10,7 @@ import {
     DialogActions,
     IconButton,
     CircularProgress,
+    LinearProgress,
 } from '@mui/material';
 
 import { HelpOutlined as HelpOutline, Check as CheckIcon } from '@mui/icons-material';
@@ -34,6 +35,8 @@ interface CSSState {
     globalCss: string;
     showHelp: boolean;
     saving: boolean;
+    /** both CSS files are read: until then the editor would show (and save) an empty text */
+    loaded: boolean;
 }
 
 export default class CSS extends Component<CSSProps, CSSState> {
@@ -48,11 +51,12 @@ export default class CSS extends Component<CSSProps, CSSState> {
             globalCss: '',
             showHelp: false,
             saving: false,
+            loaded: false,
         };
     }
 
     async componentDidMount(): Promise<void> {
-        const newState: Partial<CSSState> = {};
+        const newState: Partial<CSSState> = { globalCss: '', localCss: '', loaded: true };
         try {
             newState.globalCss = (await readFile(
                 this.props.socket,
@@ -81,7 +85,29 @@ export default class CSS extends Component<CSSProps, CSSState> {
         this.setState(newState as CSSState);
     }
 
+    componentWillUnmount(): void {
+        this.flushSave();
+    }
+
+    /** Writes a save that still waits for its timer right away, so that no typed text is lost */
+    flushSave(): void {
+        if (this.globalCssTimer) {
+            clearTimeout(this.globalCssTimer);
+            this.globalCssTimer = null;
+            this.props.saveCssFile(this.props.adapterId, 'vis-common-user.css', this.state.globalCss);
+        }
+        if (this.localCssTimer) {
+            clearTimeout(this.localCssTimer);
+            this.localCssTimer = null;
+            this.props.saveCssFile(this.props.adapterId, `${this.props.projectName}/vis-user.css`, this.state.localCss);
+        }
+    }
+
     save(value: string, saveType: 'global' | 'local'): void {
+        if (!this.state.loaded) {
+            // the files are not read yet: saving now would overwrite them
+            return;
+        }
         const newState: Partial<CSSState> = { saving: true };
         if (saveType === 'global') {
             newState.globalCss = value;
@@ -146,7 +172,8 @@ export default class CSS extends Component<CSSProps, CSSState> {
                     variant="standard"
                     value={this.state.type}
                     onChange={e => {
-                        this.setState({ type: e.target.value });
+                        this.flushSave();
+                        this.setState({ type: e.target.value, saving: false });
                         window.localStorage.setItem('CSS.type', e.target.value);
                     }}
                 >
@@ -162,6 +189,10 @@ export default class CSS extends Component<CSSProps, CSSState> {
                 {this.state.saving ? <CircularProgress size={20} /> : null}
             </>
         );
+
+        if (!this.state.loaded) {
+            return <LinearProgress />;
+        }
 
         return (
             <CustomEditor

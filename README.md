@@ -400,6 +400,7 @@ IOB_URL=http://192.168.178.45:8082 npm run start  # an ioBroker on another machi
 * (@GermanBluefox) Thermostat: the temperature of the room on the left, what it is set to on a small plate on the right instead of as quiet text
 * (@GermanBluefox) Window: the drawing leaves some air around itself and shows the panes of a closed window with a little light on the glass; the knob comes with the leaf when it opens. In German a closed window says "Zu" instead of "Geschlossen", which fits a card of half a phone
 * (@GermanBluefox) The header of a section: the name in 19 px, the second line in 13 px and not in italics, the values beside it a little quieter
+* (GermanBluefox) The CSS tab shows the saved CSS right away and can no longer overwrite it with an empty text before it is loaded (#766)
 
 ### 2.20.19 (2026-12-13)
 * (@GermanBluefox) Renaming a view no longer makes the editor load everything again. Its open tab kept the old name, and for a moment the editor showed a view that was no longer there: it dropped all its panels for that and loaded every object and widget set anew - on a large installation long enough to look as if the editor never finished loading. The view keeps its place in the list of views and its tab keeps its place among the open ones; undo and redo of the rename go back to the view under the other name instead of an empty editor, and a redo right after an undo no longer fails
