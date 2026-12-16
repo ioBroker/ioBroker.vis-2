@@ -94,9 +94,10 @@ const TILE_SIZE = 'clamp(40px, min(9cqw, 26cqh), 104px)';
 const VALUE_SIZE = 'clamp(22px, min(5.5cqw, 18cqh), 72px)';
 const LABEL_SIZE = 'clamp(12px, min(2.6cqw, 8cqh), 30px)';
 const FACT_SIZE = 'clamp(12px, min(2.6cqw, 8cqh), 28px)';
-const DAY_SIZE = 'clamp(12px, min(3cqw, 9cqh), 34px)';
+// the name and the temperatures of a day leave the picture between them room on a card of four rows too
+const DAY_SIZE = 'clamp(12px, min(3cqw, 7cqh), 34px)';
 const DAY_ICON_SIZE = 'clamp(24px, min(9cqw, 30cqh), 120px)';
-const DAY_TEMP_SIZE = 'clamp(13px, min(3.4cqw, 11cqh), 40px)';
+const DAY_TEMP_SIZE = 'clamp(13px, min(3.4cqw, 8.5cqh), 40px)';
 
 /** One day of the forecast, out of the numbered fields */
 interface ForecastDay {
@@ -434,11 +435,17 @@ const weatherDevice = defineDeviceWidget<WeatherRxData>({
                             display: 'flex',
                             flexDirection: 'column',
                             alignItems: 'center',
-                            justifyContent: 'center',
+                            // the name at the top and the temperatures at the bottom, the picture between them
+                            justifyContent: rich ? 'space-between' : 'center',
                             gap: '0.3em',
                             ...(rich
                                 ? {
-                                      padding: '0.5em 0.2em',
+                                      /*
+                                       * As much air inside a day as around the card: with half of it the name
+                                       * and the temperatures stood on the border, and on a short card the
+                                       * picture pushed them over it.
+                                       */
+                                      padding: 'max(8px, 0.7em) max(6px, 0.4em)',
                                       boxSizing: 'border-box' as const,
                                       borderRadius: 'min(2.4cqw, 20px)',
                                       // the day that is coming next is the one being planned around
@@ -455,13 +462,41 @@ const weatherDevice = defineDeviceWidget<WeatherRxData>({
                             style={{
                                 fontSize: DAY_SIZE,
                                 fontWeight: rich ? 600 : 400,
+                                lineHeight: 1.15,
+                                flexShrink: 0,
                                 color: rich ? undefined : quiet,
                             }}
                         >
                             {day.name}
                         </span>
-                        {day.icon ? picture(day.icon, { width: DAY_ICON_SIZE, height: DAY_ICON_SIZE }) : null}
-                        <span style={{ fontSize: DAY_TEMP_SIZE, whiteSpace: 'nowrap' }}>
+                        {day.icon ? (
+                            rich ? (
+                                // the picture takes what the two lines leave, never more than its own size
+                                <div
+                                    style={{
+                                        flex: '1 1 0',
+                                        minHeight: 0,
+                                        width: '100%',
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        justifyContent: 'center',
+                                    }}
+                                >
+                                    {picture(day.icon, {
+                                        height: '100%',
+                                        width: 'auto',
+                                        maxHeight: DAY_ICON_SIZE,
+                                        maxWidth: '100%',
+                                        aspectRatio: '1 / 1',
+                                    })}
+                                </div>
+                            ) : (
+                                picture(day.icon, { width: DAY_ICON_SIZE, height: DAY_ICON_SIZE })
+                            )
+                        ) : null}
+                        <span
+                            style={{ fontSize: DAY_TEMP_SIZE, lineHeight: 1.15, flexShrink: 0, whiteSpace: 'nowrap' }}
+                        >
                             {day.max === null ? '' : `${Math.round(day.max)}${rich ? '°' : ''}`}
                             {day.min === null ? (
                                 ''
@@ -548,9 +583,12 @@ const weatherDevice = defineDeviceWidget<WeatherRxData>({
              *
              * It stays inside the card. Pushed half over the edge it was a cloud cut off at the top with its rain
              * falling onto the days, which read as a fault and not as a sky.
+             *
+             * Not for fog: its picture is four grey bars, and four faint grey bars behind the reading look like
+             * a card that is still loading, not like a sky. The small picture beside the word says fog well enough.
              */
             background:
-                rich && icon ? (
+                rich && icon && weatherSymbolOf(icon)?.symbol !== 'mist' ? (
                     <div
                         style={{
                             position: 'absolute',

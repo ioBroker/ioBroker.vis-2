@@ -303,7 +303,8 @@ const applianceDevice = defineDeviceWidget<ApplianceRxData>({
               : typeof raw === 'boolean'
                 ? raw
                 : known && word !== ''
-                  ? !IDLE_WORDS.includes(plain)
+                  ? // a machine that says it is done is not running either: it went round as if it were
+                    !IDLE_WORDS.includes(plain) && !DONE_WORDS.includes(plain)
                   : (remaining ?? 0) > 0;
 
         const finished = !running && DONE_WORDS.includes(plain);
@@ -325,38 +326,59 @@ const applianceDevice = defineDeviceWidget<ApplianceRxData>({
                 : undefined;
 
         const Glyph = data.kind === 'dryer' ? DryerIcon : data.kind === 'dishwasher' ? DishwasherIcon : WasherIcon;
+        /** The card draws the ring, which carries the state itself */
+        const drum = context.layout === 'default';
 
         return {
             accent,
             // a machine that is done is worth a card in its colour; one that is running is looked at, not seen
             active: finished,
             icon: <Glyph style={{ width: '100%', height: '100%' }} />,
-            value: running ? word || t('appliance_running') : idle,
+            /*
+             * The ring of a card already says what the machine is doing - the time left, `off`, `done` - in the
+             * colour of the state, so the same word under it again was the card saying everything twice. Only
+             * the cards without a ring keep it.
+             */
+            value: drum ? undefined : running ? word || t('appliance_running') : idle,
             valueColor: running || finished ? accent : undefined,
-            label: note,
-            stateText: note || idle,
-            body:
-                context.layout === 'default' ? (
-                    <LiveDrum
-                        running={running}
-                        start={start}
-                        end={end}
-                        remaining={remaining}
-                        elapsed={elapsed}
-                        progress={progress}
-                        fill={!!data.fill}
-                        memory={data.fill ? data.oidRemaining || data.oidEnd || data.oid : undefined}
-                        settled={known || remaining !== null}
-                        idle={idle}
-                        // the programme where there is one, and otherwise the time it will be done at
-                        note={program || note}
-                        accent={accent}
-                        track={theme.palette.divider}
-                        ink={context.css.text.color ?? theme.palette.text.primary}
-                        quiet={context.css.text.color ?? theme.palette.text.secondary}
-                        textStyle={context.css.text}
-                    />
+            label: drum ? undefined : note,
+            // under the ring, which carries the programme where there is one and otherwise this line itself
+            footer:
+                drum && program && note ? (
+                    <div
+                        style={{
+                            fontSize: context.tokens.smallSize,
+                            color: context.css.text.color ?? theme.palette.text.secondary,
+                            whiteSpace: 'nowrap',
+                            overflow: 'hidden',
+                            textOverflow: 'ellipsis',
+                        }}
+                    >
+                        {note}
+                    </div>
                 ) : null,
+            stateText: note || idle,
+            body: drum ? (
+                <LiveDrum
+                    running={running}
+                    start={start}
+                    end={end}
+                    remaining={remaining}
+                    elapsed={elapsed}
+                    progress={progress}
+                    fill={!!data.fill}
+                    memory={data.fill ? data.oidRemaining || data.oidEnd || data.oid : undefined}
+                    settled={known || remaining !== null}
+                    idle={idle}
+                    // the programme where there is one, and otherwise the time it will be done at
+                    note={program || note}
+                    accent={accent}
+                    track={theme.palette.divider}
+                    ink={context.css.text.color ?? theme.palette.text.primary}
+                    quiet={context.css.text.color ?? theme.palette.text.secondary}
+                    textStyle={context.css.text}
+                />
+            ) : null,
             chart: { attrs: ['oidRemaining'] },
         };
     },

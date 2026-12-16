@@ -23,6 +23,8 @@ export function parsePresets(text: string | undefined): number[] {
 /**
  * Those values as buttons.
  *
+ * Each also gets a short word for a narrow row, so four temperatures stay in one row on half a phone.
+ *
  * @param presets - the values
  * @param unit - what they are measured in, which is written on the button
  * @param isFloatComma - the system writes a number with a comma, not a point
@@ -31,6 +33,8 @@ export function presetModes(presets: number[], unit: string, isFloatComma: boole
     return presets.map(value => {
         // a whole number is written without a nought behind the point: `22°`, not `22.0°`
         const text = Number.isInteger(value) ? `${value}` : value.toFixed(1);
-        return { value, label: `${isFloatComma ? text.replace('.', ',') : text}${unit}` };
+        const number = isFloatComma ? text.replace('.', ',') : text;
+        // on a narrow button the degree stays and the letter after it goes: `22°` is still a temperature
+        return { value, label: `${number}${unit}`, short: unit.startsWith('°') ? `${number}°` : number };
     });
 }
