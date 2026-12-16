@@ -240,7 +240,26 @@ const thermostatDevice = defineDeviceWidget<ThermostatRxData>({
         );
         // a slider says nothing in numbers, so what it is set to is written out beside what the room is
         const setText = target === null ? '--' : target.toFixed(1);
-        const setLine = `${t('set_to')} ${context.isFloatComma ? setText.replace('.', ',') : setText}${unit}`;
+        const setNumber = context.isFloatComma ? setText.replace('.', ',') : setText;
+        /*
+         * On a card a third of a phone wide `Soll 14,5°C` stood on top of the temperature of the room. There the
+         * plate says `14,5°` - the word and the letter of the unit go, by the width of the card (see `vis.css`).
+         */
+        const degree = unit.startsWith('°') ? '°' : '';
+        const setLine = (
+            <>
+                {/* a margin, not a space: the plate is a flex box, which drops a space at the end of a child */}
+                <span
+                    className="vis-thermostat-set-word"
+                    style={{ marginRight: '0.3em' }}
+                >
+                    {t('set_to')}
+                </span>
+                {setNumber}
+                {degree}
+                <span className="vis-thermostat-set-unit">{unit.slice(degree.length)}</span>
+            </>
+        );
 
         const setPlate =
             asSlider || upright ? (

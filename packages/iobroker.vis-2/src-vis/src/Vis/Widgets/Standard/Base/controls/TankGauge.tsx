@@ -77,9 +77,12 @@ export default function TankGauge(props: TankGaugeProps): React.JSX.Element {
     const number = (size: string, unitSize: string, shadow: boolean): React.JSX.Element => (
         <span
             style={{
-                fontFamily: 'system-ui, sans-serif',
+                // the font and the weight of the value of every other card, not a bold system font of its own
+                fontFamily: 'inherit',
                 fontSize: size,
-                fontWeight: 700,
+                fontWeight: 500,
+                letterSpacing: '-0.01em',
+                fontVariantNumeric: 'tabular-nums',
                 lineHeight: 1,
                 whiteSpace: 'nowrap',
                 color: props.ink,
@@ -128,6 +131,8 @@ export default function TankGauge(props: TankGaugeProps): React.JSX.Element {
                     {ticks.map(tick => (
                         <div
                             key={tick.step}
+                            // on a short tank only the two ends are labelled; five labels there were one grey smudge
+                            className={tick.step === 0 || tick.step === 1 ? undefined : 'vis-tank-tick-mid'}
                             style={{
                                 position: 'absolute',
                                 top: `${tick.step * 100}%`,
@@ -141,20 +146,23 @@ export default function TankGauge(props: TankGaugeProps): React.JSX.Element {
                         >
                             <span
                                 style={{
-                                    fontFamily: 'system-ui, sans-serif',
-                                    fontSize: 'clamp(8px, 5cqh, 13px)',
+                                    fontFamily: 'inherit',
+                                    // never below what can still be read: at 8 px the scale was a row of specks
+                                    fontSize: 'clamp(10px, 5cqh, 12px)',
+                                    fontVariantNumeric: 'tabular-nums',
                                     lineHeight: 1,
                                     color: props.quiet,
+                                    opacity: 0.8,
                                 }}
                             >
                                 {tick.label}
                             </span>
                             <span
                                 style={{
-                                    width: 9,
-                                    height: 1.5,
+                                    width: 6,
+                                    height: 1,
                                     background: props.quiet,
-                                    opacity: 0.7,
+                                    opacity: 0.5,
                                     flexShrink: 0,
                                 }}
                             />

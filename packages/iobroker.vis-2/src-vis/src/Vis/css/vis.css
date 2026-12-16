@@ -954,6 +954,14 @@ html {
     }
 }
 
+/* On a narrow card the plate of a thermostat says `14,5°` instead of `Soll 14,5°C`, beside the room's temperature */
+@container vis-card (max-width: 220px) {
+    .vis-thermostat-set-word,
+    .vis-thermostat-set-unit {
+        display: none;
+    }
+}
+
 /* The row of modes of a thermostat goes where the card is too short for the dial and the buttons both */
 @container vis-card (max-height: 170px) {
     .vis-thermostat-modes {
@@ -1011,6 +1019,66 @@ html {
     }
     .vis-blind-end {
         display: none;
+    }
+}
+
+/*
+ * Values as buttons - four temperatures of a thermostat - stand in one row however narrow the card is, and say
+ * `18°` instead of `18°C` once a button gets narrower than about 46 px. Which width that is depends on how many
+ * buttons share the row, so there is one rule for each count.
+ */
+.vis-mode-buttons-row {
+    container-type: inline-size;
+    container-name: vis-mode-row;
+}
+.vis-mode-short {
+    display: none;
+}
+@container vis-mode-row (max-width: 97px) {
+    .vis-mode-buttons-row[data-count='2'] .vis-mode-long {
+        display: none;
+    }
+    .vis-mode-buttons-row[data-count='2'] .vis-mode-short {
+        display: inline;
+    }
+}
+@container vis-mode-row (max-width: 149px) {
+    .vis-mode-buttons-row[data-count='3'] .vis-mode-long {
+        display: none;
+    }
+    .vis-mode-buttons-row[data-count='3'] .vis-mode-short {
+        display: inline;
+    }
+}
+@container vis-mode-row (max-width: 201px) {
+    .vis-mode-buttons-row[data-count='4'] .vis-mode-long {
+        display: none;
+    }
+    .vis-mode-buttons-row[data-count='4'] .vis-mode-short {
+        display: inline;
+    }
+}
+@container vis-mode-row (max-width: 253px) {
+    .vis-mode-buttons-row[data-count='5'] .vis-mode-long {
+        display: none;
+    }
+    .vis-mode-buttons-row[data-count='5'] .vis-mode-short {
+        display: inline;
+    }
+}
+@container vis-mode-row (max-width: 305px) {
+    .vis-mode-buttons-row[data-count='6'] .vis-mode-long {
+        display: none;
+    }
+    .vis-mode-buttons-row[data-count='6'] .vis-mode-short {
+        display: inline;
+    }
+}
+
+/* a tank too short for five labels on its scale keeps those of its two ends */
+@container (max-height: 110px) {
+    .vis-tank-tick-mid {
+        display: none !important;
     }
 }
 

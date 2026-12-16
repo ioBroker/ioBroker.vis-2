@@ -244,12 +244,28 @@ const valueDevice = defineDeviceWidget<ValueRxData>({
             </span>
         );
 
+        const withSparkline = !!history && isOn(data.chart, true) && context.set === 'relative';
+        /*
+         * A card with its history: the number under the name and the curve in the lower part of the card.
+         * Drawn over the whole card the curve ran through the name and behind the number, and a peak of the
+         * last day stood right where the reading of now was to be read.
+         */
+        const apart = withSparkline && context.layout === 'default';
+
         return {
             accent,
             active: alarming,
             icon: <ValueIcon style={{ width: '100%', height: '100%' }} />,
-            background:
-                history && isOn(data.chart, true) && context.set === 'relative' ? (
+            background: withSparkline ? (
+                <div
+                    style={{
+                        position: 'absolute',
+                        left: 0,
+                        right: 0,
+                        bottom: 0,
+                        height: apart ? '52%' : '100%',
+                    }}
+                >
                     <Sparkline
                         socket={context.socket}
                         oid={data.oid}
@@ -260,7 +276,9 @@ const valueDevice = defineDeviceWidget<ValueRxData>({
                         latest={value ?? undefined}
                         color={accent}
                     />
-                ) : null,
+                </div>
+            ) : null,
+            valueOnTop: apart || undefined,
             value: withUnit(format(raw, digits, isFloatComma), unit),
             // how large the arrow is drawn is the frame's business: a card gives it the size of its value, a
             // marker a share of its own

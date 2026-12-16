@@ -47,4 +47,13 @@ describe('presetModes', () => {
     it('keeps the value a number, so it can be written into the state as one', () => {
         expect(presetModes([22], '°C', false)[0].value).toBe(22);
     });
+
+    it('has a short word for a narrow row: the degree stays, the letter after it goes', () => {
+        expect(presetModes([22], '°C', false)[0].short).toBe('22°');
+        expect(presetModes([21.5], '°F', true)[0].short).toBe('21,5°');
+    });
+
+    it('drops any other unit from the short word', () => {
+        expect(presetModes([40], '%', false)[0].short).toBe('40');
+    });
 });

@@ -12,6 +12,13 @@ export interface Mode {
     label: string;
     /** The symbol of this mode, where one is known */
     icon?: React.ReactNode;
+    /**
+     * What it is called where the button is narrow: `22°` for `22°C`.
+     *
+     * Modes that all have one stand in a single row however narrow the card is, and say the shorter word
+     * once the long one no longer fits - see `.vis-mode-short` in `vis.css`.
+     */
+    short?: string;
 }
 
 export interface ModeButtonsProps {
@@ -45,13 +52,22 @@ export default function ModeButtons(props: ModeButtonsProps): React.JSX.Element 
      * In one row that has to hold them all, four temperatures on a card half a phone wide were four buttons
      * of thirty pixels saying `1…` and `2…`. A button that cannot say what it does is not one, so below about
      * fifty pixels a button goes to the next row instead of getting narrower.
+     *
+     * Numbers are the exception: four temperatures broke into three and a lonely fourth on a narrow card. A
+     * number says what it does in two digits, so modes that have a short word stay in one row and drop the
+     * unit when the row gets narrow - `18°` instead of `18°C`, decided by the width of the row itself.
      */
+    const oneRow = props.modes.length <= 6 && props.modes.every(mode => mode.short);
+
     return (
         <div
-            className="vis-mode-buttons"
+            className={oneRow ? 'vis-mode-buttons vis-mode-buttons-row' : 'vis-mode-buttons'}
+            data-count={oneRow ? props.modes.length : undefined}
             style={{
                 display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(52px, 1fr))',
+                gridTemplateColumns: oneRow
+                    ? `repeat(${props.modes.length}, minmax(0, 1fr))`
+                    : 'repeat(auto-fit, minmax(52px, 1fr))',
                 gap: 6,
                 width: '100%',
             }}
@@ -72,8 +88,10 @@ export default function ModeButtons(props: ModeButtonsProps): React.JSX.Element 
                             alignItems: 'center',
                             justifyContent: 'center',
                             gap: 2,
+                            minHeight: 32,
                             padding: '6px 4px',
-                            borderRadius: 8,
+                            // as round as the plate under the icon of the card, which is a third of its size
+                            borderRadius: 10,
                             cursor: props.disabled ? undefined : 'pointer',
                             // filled rather than outlined: a row of chips, the chosen one in the colour of the state
                             border: 'none',
@@ -99,7 +117,14 @@ export default function ModeButtons(props: ModeButtonsProps): React.JSX.Element 
                                 textOverflow: 'ellipsis',
                             }}
                         >
-                            {mode.label}
+                            {mode.short ? (
+                                <>
+                                    <span className="vis-mode-long">{mode.label}</span>
+                                    <span className="vis-mode-short">{mode.short}</span>
+                                </>
+                            ) : (
+                                mode.label
+                            )}
                         </span>
                     </button>
                 );

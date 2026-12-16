@@ -44,6 +44,8 @@ const REFRESH = 60_000;
 export default function Sparkline(props: SparklineProps): React.JSX.Element | null {
     const [points, setPoints] = React.useState<HistoryPoint[]>([]);
     const { socket, oid, instance, hours } = props;
+    // one gradient per drawing: two cards on a page must not share an id
+    const fade = `vis-spark-${React.useId().replace(/:/g, '')}`;
 
     React.useEffect(() => {
         if (!instance || !oid) {
@@ -93,10 +95,30 @@ export default function Sparkline(props: SparklineProps): React.JSX.Element | nu
             preserveAspectRatio="none"
             style={{ width: '100%', height: '100%', display: 'block' }}
         >
+            <defs>
+                {/* the area fades towards the floor, so the line is what is read and the area only carries it */}
+                <linearGradient
+                    id={fade}
+                    x1="0"
+                    y1="0"
+                    x2="0"
+                    y2="1"
+                >
+                    <stop
+                        offset="0%"
+                        stopColor={props.color}
+                        stopOpacity={0.24}
+                    />
+                    <stop
+                        offset="100%"
+                        stopColor={props.color}
+                        stopOpacity={0}
+                    />
+                </linearGradient>
+            </defs>
             <path
                 d={path.area}
-                fill={props.color}
-                opacity={0.14}
+                fill={`url(#${fade})`}
             />
             <path
                 d={path.line}
@@ -105,7 +127,7 @@ export default function Sparkline(props: SparklineProps): React.JSX.Element | nu
                 strokeWidth={1.5}
                 strokeLinejoin="round"
                 strokeLinecap="round"
-                opacity={0.55}
+                opacity={0.8}
                 vectorEffect="non-scaling-stroke"
             />
         </svg>

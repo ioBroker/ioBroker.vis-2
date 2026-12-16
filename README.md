@@ -400,6 +400,11 @@ IOB_URL=http://192.168.178.45:8082 npm run start  # an ioBroker on another machi
 * (@GermanBluefox) Thermostat: the temperature of the room on the left, what it is set to on a small plate on the right instead of as quiet text
 * (@GermanBluefox) Window: the drawing leaves some air around itself and shows the panes of a closed window with a little light on the glass; the knob comes with the leaf when it opens. In German a closed window says "Zu" instead of "Geschlossen", which fits a card of half a phone
 * (@GermanBluefox) The header of a section: the name in 19 px, the second line in 13 px and not in italics, the values beside it a little quieter
+* (@GermanBluefox) Washing machine, dryer, dishwasher: the word under the ring is gone - the ring already says `off`, `done` or the time left. When it will be done stands under the ring where the ring shows the programme. A machine whose status says `done` or `finished` is no longer drawn as running
+* (@GermanBluefox) The temperatures of a thermostat as buttons are as round as the plate under the icon and stay in one row on a narrow card, as `18°` instead of `18°C`; on a card a third of a phone wide the set temperature beside the room's says `14,5°` instead of `Soll 14,5°C`, which stood on top of it
+* (@GermanBluefox) A value with its history: the number stands under the name and the curve in the lower half of the card, fading towards the floor, instead of running behind the number
+* (@GermanBluefox) Fill level: the number in the font and weight of the other cards, the scale readable at 10 px at least and on a short tank only with its two ends
+* (@GermanBluefox) Weather: fog no longer puts four grey bars behind the temperature, which looked like a card still loading. The days of the forecast have air around their name and temperatures, which stood on the border of the day; the picture takes the room left between them, and on a short card the name and the temperatures are a little smaller
 * (GermanBluefox) The CSS tab shows the saved CSS right away and can no longer overwrite it with an empty text before it is loaded (#766)
 
 ### 2.20.19 (2026-12-13)
