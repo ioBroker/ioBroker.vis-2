@@ -531,5 +531,7 @@
   "zone_open": "Strefy to kontakty (otwarte / zamknięte)",
   "zone_open_tooltip": "Dla stref, które są oknami i drzwiami: włączona strefa pokazuje otwarte na żółto. Bez tego włączona strefa czuwa i jest pokazywana na zielono.",
   "zone_text_tooltip": "Puste bierze słowo, które sam stan ma dla swojej wartości, a w przeciwnym razie wł. i wył. - albo otwarte i zamknięte, patrz wyżej.",
-  "zones_count": "Strefy"
+  "zones_count": "Strefy",
+  "blind_drawing": "Rysuj okno",
+  "blind_drawing_tooltip": "Bez rysunku karta pokazuje wartość pod nazwą i jeden rząd z suwakiem między przyciskami w dół i w górę - dla małych kart i telefonu"
 }

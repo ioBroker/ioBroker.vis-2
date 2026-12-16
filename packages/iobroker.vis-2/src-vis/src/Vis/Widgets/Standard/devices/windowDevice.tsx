@@ -1,6 +1,6 @@
 import React from 'react';
 
-import { DoorFront as DoorIcon, Window as WindowIcon } from '@mui/icons-material';
+import { DoorFrontOutlined as DoorIcon, WindowOutlined as WindowIcon } from '@mui/icons-material';
 
 import { Types } from '../Base/deviceTypes';
 
@@ -131,7 +131,8 @@ const windowDevice = defineDeviceWidget<WindowRxData>({
             default: 100,
         },
     ],
-    tile: { columns: 6, rows: 4, minColumns: 3, minRows: 3 },
+    // three rows, as high as the blind it usually stands beside
+    tile: { columns: 6, rows: 3, minColumns: 3, minRows: 3 },
     markerShape: 'icon',
     render: context => {
         const { accents, theme, t } = context;
@@ -139,7 +140,8 @@ const windowDevice = defineDeviceWidget<WindowRxData>({
         const known = state !== null;
         const open = state === 'open';
         const tilted = state === 'tilted';
-        const accent = !known ? accents.off : open ? accents.yellow : tilted ? accents.blue : accents.green;
+        // a closed window is the normal case and stays quiet; one that is open or tilted wants a look
+        const accent = !known ? accents.off : open ? accents.yellow : tilted ? accents.blue : accents.off;
         const word = !known ? '--' : t(open ? 'open' : tilted ? 'tilted' : 'closed');
         const size = Math.min(100, Math.max(20, asNumber(context.data.drawingSize) ?? 100));
 
@@ -179,7 +181,7 @@ const windowDevice = defineDeviceWidget<WindowRxData>({
                 </div>
             ),
             value: word,
-            valueColor: accent,
+            valueColor: open || tilted ? accent : undefined,
             stateText: word,
             chart: { attrs: ['oid'] },
         };

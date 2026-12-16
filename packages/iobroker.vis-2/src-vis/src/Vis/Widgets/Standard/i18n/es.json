@@ -531,5 +531,7 @@
   "zone_open": "Las zonas son contactos (abierto / cerrado)",
   "zone_open_tooltip": "Para zonas que son ventanas y puertas: una zona activa indica abierto y se muestra en amarillo. Sin esto, una zona activa está vigilando y se muestra en verde.",
   "zone_text_tooltip": "Vacío usa la palabra que el propio estado tiene para su valor y, si no, encendido y apagado - o abierto y cerrado, ver arriba.",
-  "zones_count": "Zonas"
+  "zones_count": "Zonas",
+  "blind_drawing": "Dibujar la ventana",
+  "blind_drawing_tooltip": "Sin el dibujo la tarjeta muestra el valor bajo el nombre y una fila con el control deslizante entre los botones bajar y subir - para tarjetas pequeñas y el móvil"
 }

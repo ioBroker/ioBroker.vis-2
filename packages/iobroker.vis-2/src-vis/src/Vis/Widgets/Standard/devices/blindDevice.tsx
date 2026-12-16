@@ -1,6 +1,6 @@
 import React from 'react';
 
-import { Blinds as BlindIcon } from '@mui/icons-material';
+import { BlindsOutlined as BlindIcon } from '@mui/icons-material';
 
 import { Types } from '../Base/deviceTypes';
 import { I18n, type Connection } from '@iobroker/gui-components';
@@ -9,7 +9,7 @@ import type { RxWidgetInfoAttributesField, WidgetData } from '@iobroker/types-vi
 
 import { adoptObject } from '../Base/adoptObject';
 
-import BlindButtons from '../Base/controls/BlindButtons';
+import BlindButtons, { BlindButton } from '../Base/controls/BlindButtons';
 import BlindWindow from '../Base/controls/BlindWindow';
 import FatSlider from '../Base/controls/FatSlider';
 import { asNumber } from '../Base/controls/stateValue';
@@ -32,6 +32,8 @@ interface BlindRxData extends StandardRxData {
     step?: number | string;
     /** The largest value is closed, not open */
     inverted?: boolean | 'true';
+    /** The window is drawn; without it the card is the value, the three buttons and the slider */
+    drawing?: boolean | 'true' | 'false';
 }
 
 /**
@@ -126,8 +128,10 @@ const blindDevice = defineDeviceWidget<BlindRxData>({
         { name: 'max', type: 'number', label: 'max' },
         { name: 'step', type: 'number', label: 'step', hidden: "data.mode === 'buttons'" },
         { name: 'inverted', type: 'checkbox', label: 'inverted', tooltip: 'inverted_tooltip' },
+        { name: 'drawing', type: 'checkbox', label: 'blind_drawing', tooltip: 'blind_drawing_tooltip', default: true },
     ],
-    tile: { columns: 6, rows: 4, minColumns: 4, minRows: 3 },
+    // three rows: the window with its number and the two buttons beside it need no more since the slider is gone
+    tile: { columns: 6, rows: 3, minColumns: 4, minRows: 2 },
     markerShape: 'value',
     // a blind is pulled, stopped and sent to a position - none of that fits on a coin, so a marker of it
     // opens this very card
@@ -191,6 +195,117 @@ const blindDevice = defineDeviceWidget<BlindRxData>({
         };
 
         const canMove = !!data.oidUp || !!data.oidDown || !!data.oid;
+        /*
+         * The window is drawn unless it was switched off. Without it a small card is not a window squeezed into a
+         * strip but the number under the name and one row to act on: the slider, with down at its lower end and
+         * up at its upper one - the two buttons do what the slider does, only all the way.
+         */
+        const drawn = data.drawing !== false && data.drawing !== 'false';
+        const plain = !drawn && context.layout === 'default';
+        /*
+         * With the window drawn the card holds three things and no more: the window with the number on it, which
+         * is pulled with a finger to any position, and the buttons beside it for the ends. A slider under it and
+         * a word beside the number said the same once more and made the card the busiest on the page. The one-row
+         * and the tile layouts have no window and keep their value.
+         */
+        const reduced = drawn && context.layout === 'default';
+        const valueNode = known ? (
+            <span>
+                {Math.round(open)}
+                <span style={{ fontSize: '0.65em', fontWeight: 400, marginLeft: 1 }}>%</span>
+            </span>
+        ) : (
+            '--'
+        );
+        const buttons = canMove ? (
+            <BlindButtons
+                theme={theme}
+                onUp={goTo(data.oidUp, openValue)}
+                onStop={data.oidStop ? () => context.setValue(data.oidStop as string, true) : undefined}
+                onDown={goTo(data.oidDown, closeValue)}
+            />
+        ) : null;
+        const slider =
+            byLevel && data.oid ? (
+                <FatSlider
+                    value={asNumber(context.valueOf('oid')) ?? min}
+                    min={min}
+                    max={max}
+                    step={step}
+                    disabled={!data.oid}
+                    color={accent}
+                    // the window follows the knob while it is dragged, not only when it is let go
+                    onChange={value => show(value, true)}
+                    onChangeCommitted={value => show(value, false)}
+                />
+            ) : null;
+
+        /*
+         * A blind without its window: the number and one row to act on - the slider, with down at its lower end
+         * and up at its upper one, so it is plain that the two buttons do what the slider does, only all the way.
+         * On a narrow card, half a phone, the slider between them would be a stub of a few centimetres; there the
+         * buttons move up beside the number and the slider gets the whole width. Which of the two is decided by
+         * the width of the card itself (`.vis-blind-plain` in `vis.css`), so nobody has to set it.
+         *
+         * A blind with a position but no buttons of its own gets the slider alone - its ends are where the arrows
+         * would have sent it - and one with buttons but no position gets the two buttons alone, side by side.
+         * Stop stands beside the number, where it is looked for while the blind is moving, and only where the
+         * device has a state for it.
+         */
+        const arrows = !!data.oidUp || !!data.oidDown || (!slider && canMove);
+        const down = (grow?: boolean): React.JSX.Element => (
+            <BlindButton
+                theme={theme}
+                kind="down"
+                grow={grow}
+                onClick={goTo(data.oidDown, closeValue)}
+            />
+        );
+        const up = (grow?: boolean): React.JSX.Element => (
+            <BlindButton
+                theme={theme}
+                kind="up"
+                grow={grow}
+                onClick={goTo(data.oidUp, openValue)}
+            />
+        );
+        const plainCard = (
+            <div className="vis-blind-plain">
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 8 }}>
+                    <div
+                        style={{
+                            flex: 1,
+                            minWidth: 0,
+                            fontSize: context.tokens.valueSize,
+                            fontWeight: 500,
+                            lineHeight: 1.15,
+                            letterSpacing: '-0.01em',
+                            fontVariantNumeric: 'tabular-nums',
+                            color: theme.palette.text.primary,
+                            ...context.css.text,
+                        }}
+                    >
+                        {valueNode}
+                    </div>
+                    {arrows && slider ? <div className="vis-blind-side">{down()}</div> : null}
+                    {data.oidStop ? (
+                        <BlindButton
+                            theme={theme}
+                            kind="stop"
+                            onClick={() => context.setValue(data.oidStop as string, true)}
+                        />
+                    ) : null}
+                    {arrows && slider ? <div className="vis-blind-side">{up()}</div> : null}
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                    {arrows && slider ? <div className="vis-blind-end">{down()}</div> : null}
+                    {slider ? <div style={{ flex: 1, minWidth: 0 }}>{slider}</div> : null}
+                    {arrows && slider ? <div className="vis-blind-end">{up()}</div> : null}
+                    {arrows && !slider ? down(true) : null}
+                    {arrows && !slider ? up(true) : null}
+                </div>
+            </div>
+        );
 
         return {
             accent,
@@ -199,7 +314,7 @@ const blindDevice = defineDeviceWidget<BlindRxData>({
             // a floor plan - where these markers live - it is also the one that stays readable.
             active: false,
             icon: <BlindIcon style={{ width: '100%', height: '100%' }} />,
-            body: (
+            body: drawn ? (
                 <BlindWindow
                     closed={closed}
                     accent={accent}
@@ -208,44 +323,21 @@ const blindDevice = defineDeviceWidget<BlindRxData>({
                     // only a blind that can be sent to a position may be pulled, and in the editor the pointer
                     // belongs to the editor: a drag there moves the widget
                     onDrag={context.editMode || !byLevel || !data.oid ? undefined : setClosed}
+                    caption={
+                        reduced ? <span style={{ fontSize: context.tokens.valueSize }}>{valueNode}</span> : undefined
+                    }
+                    captionColor={context.css.text.color ?? theme.palette.text.primary}
                 />
-            ),
-            aside: canMove ? (
-                <BlindButtons
-                    theme={theme}
-                    onUp={goTo(data.oidUp, openValue)}
-                    onStop={data.oidStop ? () => context.setValue(data.oidStop as string, true) : undefined}
-                    onDown={goTo(data.oidDown, closeValue)}
-                />
-            ) : null,
-            label: t('open'),
-            value: known ? (
-                <span>
-                    {Math.round(open)}
-                    <span style={{ fontSize: '0.65em', fontWeight: 400, marginLeft: 1 }}>%</span>
-                </span>
-            ) : (
-                '--'
-            ),
+            ) : undefined,
+            aside: drawn ? buttons : null,
+            label: reduced || plain ? undefined : t('open'),
+            value: reduced || plain ? undefined : valueNode,
             stateText: known ? `${Math.round(open)} % ${t('open')}` : '--',
             marker: { text: known ? `${Math.round(open)}` : '--', unit: '%' },
             // the number says how much light comes in, the marker shows how far the window is covered - and
             // a blind covers from above, which is the thing a person in the room actually sees
             fill: known ? { share: closed, from: 'top' } : undefined,
-            footer:
-                byLevel && data.oid ? (
-                    <FatSlider
-                        value={asNumber(context.valueOf('oid')) ?? min}
-                        min={min}
-                        max={max}
-                        step={step}
-                        disabled={!data.oid}
-                        color={accent}
-                        // the window follows the knob while it is dragged, not only when it is let go
-                        onChange={value => show(value, true)}
-                        onChangeCommitted={value => show(value, false)}
-                    />
-                ) : null,
+            footer: reduced ? null : plain ? plainCard : slider,
         };
     },
 });

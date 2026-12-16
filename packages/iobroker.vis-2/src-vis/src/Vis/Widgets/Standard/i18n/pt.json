@@ -531,5 +531,7 @@
   "zone_open": "As zonas são contactos (aberto / fechado)",
   "zone_open_tooltip": "Para zonas que são janelas e portas: uma zona ligada diz aberto e é mostrada a amarelo. Sem isto, uma zona ligada está a vigiar e é mostrada a verde.",
   "zone_text_tooltip": "Vazio usa a palavra que o próprio estado tem para o valor e, caso contrário, ligado e desligado - ou aberto e fechado, ver acima.",
-  "zones_count": "Zonas"
+  "zones_count": "Zonas",
+  "blind_drawing": "Desenhar a janela",
+  "blind_drawing_tooltip": "Sem o desenho o cartão mostra o valor sob o nome e uma linha com o controlo deslizante entre os botões descer e subir - para cartões pequenos e o telemóvel"
 }

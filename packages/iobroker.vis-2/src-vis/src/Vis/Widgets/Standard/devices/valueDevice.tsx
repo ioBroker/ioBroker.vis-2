@@ -1,6 +1,6 @@
 import React from 'react';
 
-import { TrendingUp as ValueIcon } from '@mui/icons-material';
+import { TrendingUpOutlined as ValueIcon } from '@mui/icons-material';
 
 import { Types } from '../Base/deviceTypes';
 

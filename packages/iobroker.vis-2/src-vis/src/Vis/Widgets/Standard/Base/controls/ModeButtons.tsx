@@ -73,15 +73,18 @@ export default function ModeButtons(props: ModeButtonsProps): React.JSX.Element 
                             justifyContent: 'center',
                             gap: 2,
                             padding: '6px 4px',
-                            borderRadius: 10,
+                            borderRadius: 8,
                             cursor: props.disabled ? undefined : 'pointer',
-                            // the one it is in carries the colour, the others only their outline
-                            border: `1px solid ${on ? props.accent : props.theme.palette.divider}`,
-                            background: on ? withAlpha(props.accent, 0.133) : 'transparent',
+                            // filled rather than outlined: a row of chips, the chosen one in the colour of the state
+                            border: 'none',
+                            background: on
+                                ? withAlpha(props.accent, 0.16)
+                                : withAlpha(props.theme.palette.text.primary, 0.06),
                             transition: 'background 0.2s, border-color 0.2s, color 0.2s',
                             color: on ? props.accent : props.theme.palette.text.secondary,
                             font: 'inherit',
-                            fontSize: 11,
+                            fontSize: 13,
+                            fontWeight: 500,
                             lineHeight: 1.2,
                             whiteSpace: 'nowrap',
                             overflow: 'hidden',

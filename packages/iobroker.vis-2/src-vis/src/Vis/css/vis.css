@@ -368,9 +368,10 @@ html {
     align-items: center;
     gap: 4px 8px;
     min-height: 28px;
-    margin-bottom: 8px;
-    font-size: 16px;
+    margin-bottom: 10px;
+    font-size: 19px;
     font-weight: 500;
+    letter-spacing: -0.01em;
 }
 
 .vis-grid-section-collapsed .vis-grid-section-header {
@@ -400,9 +401,11 @@ html {
 }
 
 .vis-grid-section-subtitle {
-    font-size: 0.8em;
+    font-size: 13px;
     font-weight: 400;
-    opacity: 0.7;
+    font-style: normal;
+    letter-spacing: 0;
+    opacity: 0.6;
 }
 
 .vis-grid-section-header-icon {
@@ -420,7 +423,11 @@ html {
     gap: 4px 12px;
     margin-left: auto;
     min-width: 0;
-    font-size: 0.875em;
+    /* quieter than the name: the room is read first, its temperature second */
+    font-size: 14px;
+    letter-spacing: 0;
+    opacity: 0.85;
+    font-variant-numeric: tabular-nums;
 }
 
 .vis-grid-section-header-value {
@@ -951,5 +958,70 @@ html {
 @container vis-card (max-height: 170px) {
     .vis-thermostat-modes {
         display: none;
+    }
+}
+
+/*
+ * The large icon of a switch, in the room a card higher than it needs leaves between the name and the value.
+ *
+ * The room itself is the container here, not the card: a card has to grow with what is in it, and only the
+ * room that is left over may be measured without looking inside. On a card of normal height that room is a few
+ * pixels and the icon is not drawn at all - half an icon would be worse than none.
+ */
+.vis-switch-figure {
+    width: 100%;
+    height: 100%;
+    container-type: size;
+    container-name: vis-switch-figure;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.vis-switch-figure-plate {
+    display: none;
+    box-sizing: border-box;
+    width: min(64px, 90cqmin);
+    height: min(64px, 90cqmin);
+    align-items: center;
+    justify-content: center;
+    border-radius: 31%;
+    transition:
+        color 0.3s,
+        background 0.3s;
+}
+/*
+ * A blind without its window: down and up stand at the two ends of the slider, and on a card too narrow for that
+ * - half a phone - beside the number, so the slider keeps the whole width. Only the width is measured here, which
+ * is safe for a card that grows with its content.
+ */
+.vis-blind-plain {
+    width: 100%;
+    container-type: inline-size;
+    container-name: vis-blind-plain;
+}
+.vis-blind-side {
+    display: none;
+}
+.vis-blind-end {
+    display: flex;
+}
+@container vis-blind-plain (max-width: 180px) {
+    .vis-blind-side {
+        display: flex;
+    }
+    .vis-blind-end {
+        display: none;
+    }
+}
+
+/* the icon takes about half of its plate, whatever size the plate came out at */
+.vis-switch-figure-icon {
+    display: flex;
+    width: 47%;
+    height: 47%;
+}
+@container vis-switch-figure (min-height: 56px) {
+    .vis-switch-figure-plate {
+        display: flex;
     }
 }

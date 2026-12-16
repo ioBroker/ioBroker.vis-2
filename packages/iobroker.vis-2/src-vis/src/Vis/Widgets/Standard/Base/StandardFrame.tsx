@@ -3,6 +3,7 @@ import React from 'react';
 import { I18n } from '@iobroker/gui-components';
 import type { VisTheme } from '@iobroker/types-vis-2';
 
+import { withAlpha } from './controls/colorUtils';
 import { cardFill, type StandardTokens } from './tokens';
 import { mergeFrame, NO_CSS, shareOf, type TypedLength, type WidgetCss } from './widgetCss';
 
@@ -123,22 +124,44 @@ export default function StandardFrame(props: StandardFrameProps): React.JSX.Elem
     const iconShare = shareOf(props.iconSize);
     const iconLength = iconShare !== undefined ? `${iconShare * 100}cqmin` : props.iconSize;
 
+    /*
+     * In the default layout the icon sits on a small plate tinted in the colour of the state: a little stronger
+     * while the device does something, faint while it rests. It gives the header a fixed shape, so a row of
+     * cards reads as one row, and it says the state once more without a word. An icon whose size was set
+     * stands as it was set, without a plate: whoever set it wanted that size and nothing around it.
+     */
+    const plate = layout === 'default' && iconLength === undefined;
+    const plateSize = tokens.iconSize + 8;
     const iconBox = (color: string, glow?: boolean): React.JSX.Element | null =>
         props.icon ? (
             <div
                 style={{
-                    width: iconLength ?? tokens.iconSize,
-                    height: iconLength ?? tokens.iconSize,
+                    width: iconLength ?? (plate ? plateSize : tokens.iconSize),
+                    height: iconLength ?? (plate ? plateSize : tokens.iconSize),
                     flexShrink: 0,
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
                     color,
-                    transition: 'color 0.3s',
+                    borderRadius: plate ? Math.round(plateSize * 0.3) : undefined,
+                    background: plate ? withAlpha(color, props.active ? 0.18 : 0.12) : undefined,
+                    transition: 'color 0.3s, background 0.3s',
                     filter: glow ? 'drop-shadow(0 0 8px rgba(255, 255, 255, 0.5))' : undefined,
                 }}
             >
-                {props.icon}
+                {plate ? (
+                    <div
+                        style={{
+                            width: Math.round(tokens.iconSize * 0.8),
+                            height: Math.round(tokens.iconSize * 0.8),
+                            display: 'flex',
+                        }}
+                    >
+                        {props.icon}
+                    </div>
+                ) : (
+                    props.icon
+                )}
             </div>
         ) : null;
 
@@ -287,7 +310,7 @@ export default function StandardFrame(props: StandardFrameProps): React.JSX.Elem
                         style={{
                             flexShrink: 0,
                             fontSize: props.valueSize ?? tokens.smallSize,
-                            fontWeight: 600,
+                            fontWeight: 500,
                             color: props.valueColor || accent,
                             transition: 'color 0.3s',
                             display: 'flex',
@@ -380,8 +403,11 @@ export default function StandardFrame(props: StandardFrameProps): React.JSX.Elem
                     lang={props.label ? undefined : I18n.getLanguage()}
                     style={{
                         fontSize: props.valueSize ?? tokens.valueSize,
-                        fontWeight: 700,
-                        lineHeight: 1.1,
+                        // medium rather than bold: the size already makes it the first thing read
+                        fontWeight: 500,
+                        lineHeight: 1.15,
+                        letterSpacing: '-0.01em',
+                        fontVariantNumeric: 'tabular-nums',
                         minWidth: 0,
                         whiteSpace: props.label ? 'nowrap' : undefined,
                         hyphens: props.label ? undefined : 'auto',
@@ -421,7 +447,7 @@ export default function StandardFrame(props: StandardFrameProps): React.JSX.Elem
         const headerRow = named ? (
             <div style={{ display: 'flex', alignItems: 'center', gap: tokens.gap }}>
                 {iconBox(accent)}
-                {name(tokens.titleSize, theme.palette.text.secondary, true)}
+                {name(tokens.titleSize, theme.palette.text.secondary, true, 500)}
                 {badge}
             </div>
         ) : (props.icon && !iconInRow) || badge ? (
@@ -514,11 +540,19 @@ export default function StandardFrame(props: StandardFrameProps): React.JSX.Elem
                                     background: theme.palette.background.paper,
                                     borderWidth: 1,
                                     borderStyle: 'solid',
-                                    borderColor: theme.palette.divider,
+                                    // a hairline of the text colour rather than the divider: it is there to close
+                                    // the edge of the card, not to draw a box around it
+                                    borderColor: withAlpha(
+                                        theme.palette.text.primary,
+                                        theme.palette.mode === 'light' ? 0.08 : 0.06,
+                                    ),
                                     borderRadius: tokens.radius,
-                                    // a light theme lifts its cards off the page, a dark one draws them flat
+                                    // a light theme lifts its cards off the page, a dark one catches a little
+                                    // light on its upper edge
                                     boxShadow:
-                                        theme.palette.mode === 'light' ? '0 1px 3px rgba(0, 0, 0, 0.08)' : 'none',
+                                        theme.palette.mode === 'light'
+                                            ? '0 1px 2px rgba(16, 24, 40, 0.06)'
+                                            : 'inset 0 1px 0 rgba(255, 255, 255, 0.04)',
                                     paddingTop: tokens.padding,
                                     paddingRight: tokens.padding,
                                     paddingBottom: tokens.padding,

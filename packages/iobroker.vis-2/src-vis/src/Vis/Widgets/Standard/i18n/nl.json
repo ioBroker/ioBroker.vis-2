@@ -531,5 +531,7 @@
   "zone_open": "Zones zijn contacten (open / dicht)",
   "zone_open_tooltip": "Voor zones die ramen en deuren zijn: een zone die aan is, zegt open en wordt geel getoond. Zonder dit bewaakt een zone die aan is en wordt ze groen getoond.",
   "zone_text_tooltip": "Leeg neemt het woord dat de state zelf voor zijn waarde heeft, en anders aan en uit - of open en dicht, zie boven.",
-  "zones_count": "Zones"
+  "zones_count": "Zones",
+  "blind_drawing": "Venster tekenen",
+  "blind_drawing_tooltip": "Zonder tekening toont de kaart de waarde onder de naam en één rij met de schuifregelaar tussen de knoppen omlaag en omhoog - voor kleine kaarten en de telefoon"
 }

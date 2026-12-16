@@ -37,14 +37,16 @@ export interface FatSliderProps {
  * The slider of these widget sets: a rail you can hit and a knob you can grab.
  *
  * MUI's small slider is four pixels of rail and a twelve pixel knob - fine beside a menu, too little on a wall
- * tablet, where the thing is operated with a thumb. This one is a ten pixel rail with a twenty pixel knob, and
- * the filled part carries the colour of the device, so the slider says the same thing as the rest of the card.
+ * tablet, where the thing is operated with a thumb. This one is a six pixel rail with an eighteen pixel knob -
+ * the knob is what the thumb looks for, the rail only has to be seen - and the filled part carries the colour of
+ * the device, so the slider says the same thing as the rest of the card. The knob is white on every slider, as
+ * on the toggle beside it.
  *
  * @param props - where it stands, what it may be, and what to do when it is moved
  */
 export default function FatSlider(props: FatSliderProps): React.JSX.Element {
-    const rail = props.slim ? 6 : 10;
-    const thumb = props.slim ? 14 : 20;
+    const rail = props.slim ? 4 : 6;
+    const thumb = props.slim ? 14 : 18;
     const halo = Math.round(thumb * 0.65);
 
     return (
@@ -93,7 +95,7 @@ export default function FatSlider(props: FatSliderProps): React.JSX.Element {
                 '& .MuiSlider-thumb': {
                     width: thumb,
                     height: thumb,
-                    ...(props.scale ? { backgroundColor: '#fff' } : null),
+                    backgroundColor: '#fff',
                     boxShadow: '0 1px 4px rgba(0, 0, 0, 0.4)',
                     '&::before': { boxShadow: 'none' },
                     // the halo of MUI sits under the finger on a touch screen and hides the knob

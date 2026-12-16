@@ -1,6 +1,10 @@
 import React from 'react';
 
-import { Lock as LockedIcon, LockOpen as UnlockedIcon, MeetingRoom as DoorOpenIcon } from '@mui/icons-material';
+import {
+    LockOutlined as LockedIcon,
+    LockOpenOutlined as UnlockedIcon,
+    MeetingRoomOutlined as DoorOpenIcon,
+} from '@mui/icons-material';
 
 import { Types } from '../Base/deviceTypes';
 
@@ -65,7 +69,8 @@ const lockDevice = defineDeviceWidget<LockRxData>({
         // in ioBroker a lock that is `true` is an open one: the state says whether it lets anyone through
         const unlocked = inverted ? !truthy : truthy;
 
-        const accent = !known ? accents.off : unlocked ? accents.red : accents.green;
+        // a locked door is the normal case and stays quiet; an unlocked one wants a look, it is not an alarm
+        const accent = !known ? accents.off : unlocked ? accents.yellow : accents.off;
         const word = !known ? '--' : t(unlocked ? 'unlocked' : 'locked');
 
         return {
@@ -78,13 +83,13 @@ const lockDevice = defineDeviceWidget<LockRxData>({
                 <LockedIcon style={{ width: '100%', height: '100%' }} />
             ),
             value: word,
-            valueColor: accent,
+            valueColor: unlocked ? accent : undefined,
             stateText: word,
             control: (
                 <SlideToggle
                     on={unlocked}
                     disabled={!data.oid}
-                    color={accents.red}
+                    color={accents.yellow}
                     offColor={theme.palette.divider}
                     onChange={() =>
                         context.act(unlocked ? 'off' : 'on', () =>

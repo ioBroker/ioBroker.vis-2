@@ -1,14 +1,14 @@
 import React from 'react';
 
 import {
-    DirectionsRun as MotionIcon,
-    DoorFront as DoorIcon,
-    LocalFireDepartment as SmokeIcon,
-    Person as PersonIcon,
-    Sensors as GenericIcon,
-    Water as WaterIcon,
-    WbSunny as BrightIcon,
-    Window as WindowIcon,
+    DirectionsRunOutlined as MotionIcon,
+    DoorFrontOutlined as DoorIcon,
+    LocalFireDepartmentOutlined as SmokeIcon,
+    PersonOutlined as PersonIcon,
+    SensorsOutlined as GenericIcon,
+    WaterOutlined as WaterIcon,
+    WbSunnyOutlined as BrightIcon,
+    WindowOutlined as WindowIcon,
 } from '@mui/icons-material';
 
 import { Types } from '../Base/deviceTypes';
@@ -335,8 +335,8 @@ const sensorDevice = defineDeviceWidget<SensorRxData>({
         // what the widget was told to use for this state, and otherwise the colours of the set
         const ownColour = active ? data.colorOn : data.colorOff;
         const person = kind === 'person';
-        // somebody at home is good news, not a warning
-        const activeColour = person ? accents.green : accents.yellow;
+        // somebody at home is not a warning, and not "all is well" in green either: blue, as a device that is on
+        const activeColour = person ? accents.blue : accents.yellow;
         const accent =
             ownColour || (!known ? accents.off : alarming ? accents.red : active ? activeColour : accents.off);
         const ownIcon = active ? data.iconOn : data.iconOff;

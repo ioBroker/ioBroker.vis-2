@@ -531,5 +531,7 @@
   "zone_open": "Les zones sont des contacts (ouvert / fermé)",
   "zone_open_tooltip": "Pour les zones qui sont des fenêtres et des portes : une zone active indique ouvert et s'affiche en jaune. Sans cela, une zone active surveille et s'affiche en vert.",
   "zone_text_tooltip": "Vide prend le mot que l'état définit lui-même pour sa valeur, sinon marche et arrêt - ou ouvert et fermé, voir plus haut.",
-  "zones_count": "Zones"
+  "zones_count": "Zones",
+  "blind_drawing": "Dessiner la fenêtre",
+  "blind_drawing_tooltip": "Sans le dessin, la carte affiche la valeur sous le nom et une ligne avec le curseur entre les boutons descendre et monter - pour les petites cartes et le téléphone"
 }
