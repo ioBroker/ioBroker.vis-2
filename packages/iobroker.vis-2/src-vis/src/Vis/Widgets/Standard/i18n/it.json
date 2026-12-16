@@ -531,5 +531,7 @@
   "zone_open": "Le zone sono contatti (aperto / chiuso)",
   "zone_open_tooltip": "Per zone che sono finestre e porte: una zona attiva indica aperto ed è mostrata in giallo. Senza questa opzione una zona attiva sorveglia ed è mostrata in verde.",
   "zone_text_tooltip": "Vuoto usa la parola che lo stato stesso ha per il suo valore, altrimenti acceso e spento - oppure aperto e chiuso, vedi sopra.",
-  "zones_count": "Zone"
+  "zones_count": "Zone",
+  "blind_drawing": "Disegna la finestra",
+  "blind_drawing_tooltip": "Senza il disegno la scheda mostra il valore sotto il nome e una riga con il cursore tra i pulsanti giù e su - per schede piccole e il telefono"
 }

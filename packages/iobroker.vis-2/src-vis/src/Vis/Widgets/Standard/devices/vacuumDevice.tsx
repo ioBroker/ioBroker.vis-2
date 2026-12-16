@@ -6,7 +6,7 @@ import {
     BatteryChargingFull as ChargingIcon,
     BatteryStd as BatteryIcon,
     Home as HomeIcon,
-    CleaningServices as VacuumIcon,
+    CleaningServicesOutlined as VacuumIcon,
 } from '@mui/icons-material';
 
 import { Types } from '../Base/deviceTypes';
@@ -123,7 +123,7 @@ const vacuumDevice = defineDeviceWidget<VacuumRxData>({
         const status = data.oidStatus ? wordOf(context, 'oidStatus', context.valueOf('oidStatus')) : '';
 
         const low = battery !== null && battery <= 20 && !charging;
-        const accent = low ? accents.red : running ? accents.green : accents.off;
+        const accent = low ? accents.red : running ? accents.blue : accents.off;
 
         const modes = modesOf(context);
         const mode = context.valueOf('oidMode');
@@ -234,7 +234,7 @@ const vacuumDevice = defineDeviceWidget<VacuumRxData>({
                                 />,
                                 t(running ? 'vacuum_pause' : 'vacuum_start'),
                                 toggle,
-                                running ? accents.yellow : accents.green,
+                                running ? accents.yellow : accents.blue,
                             )}
                             {data.oidHome
                                 ? button(

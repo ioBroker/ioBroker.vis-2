@@ -6,7 +6,7 @@ import {
     EnergySavingsLeaf as EcoIcon,
     LocalFireDepartment as HeatIcon,
     PowerSettingsNew as OffIcon,
-    Thermostat as ThermostatIcon,
+    ThermostatOutlined as ThermostatIcon,
 } from '@mui/icons-material';
 
 import { Types } from '../Base/deviceTypes';
@@ -16,6 +16,7 @@ import ModeButtons, { type Mode } from '../Base/controls/ModeButtons';
 import { parsePresets, presetModes } from '../Base/presets';
 import SlideToggle from '../Base/controls/SlideToggle';
 import ThermostatDial from '../Base/controls/ThermostatDial';
+import { withAlpha } from '../Base/controls/colorUtils';
 import { asNumber } from '../Base/controls/stateValue';
 import { defineDeviceWidget, type DeviceContext, type StandardRxData } from '../Base/defineDeviceWidget';
 import { limitsOf } from '../Base/limits';
@@ -241,6 +242,37 @@ const thermostatDevice = defineDeviceWidget<ThermostatRxData>({
         const setText = target === null ? '--' : target.toFixed(1);
         const setLine = `${t('set_to')} ${context.isFloatComma ? setText.replace('.', ',') : setText}${unit}`;
 
+        const setPlate =
+            asSlider || upright ? (
+                <span
+                    style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        height: 24,
+                        padding: '0 8px',
+                        borderRadius: 8,
+                        background: withAlpha(theme.palette.text.primary, 0.07),
+                        color: context.css.text.color ?? theme.palette.text.secondary,
+                        fontSize: context.tokens.smallSize,
+                        fontWeight: 500,
+                        whiteSpace: 'nowrap',
+                        fontVariantNumeric: 'tabular-nums',
+                    }}
+                >
+                    {setLine}
+                </span>
+            ) : null;
+        const powerToggle = data.oidPower ? (
+            <SlideToggle
+                on={powered}
+                color={accents.green}
+                offColor={theme.palette.divider}
+                onChange={() =>
+                    context.act(powered ? 'off' : 'on', () => context.setValue(data.oidPower as string, !powered))
+                }
+            />
+        ) : null;
+
         return {
             accent,
             active: heating || cooling,
@@ -254,21 +286,22 @@ const thermostatDevice = defineDeviceWidget<ThermostatRxData>({
             ) : null,
             // without the dial the card says the temperature itself, as the other two layouts do
             value: withDial ? undefined : `${reading}${unit}`,
-            label: asSlider || upright ? setLine : undefined,
+            label: undefined,
             valueColor: accent,
             stateText: modeLabel ? `${reading}${unit} · ${modeLabel}` : `${reading}${unit}`,
             marker: { text: reading, unit },
             container: true,
-            control: data.oidPower ? (
-                <SlideToggle
-                    on={powered}
-                    color={accents.green}
-                    offColor={theme.palette.divider}
-                    onChange={() =>
-                        context.act(powered ? 'off' : 'on', () => context.setValue(data.oidPower as string, !powered))
-                    }
-                />
-            ) : null,
+            /*
+             * The temperature of the room on the left, what it is set to on a small plate on the right: it is the
+             * number one comes to change, and quiet grey text beside a large red one was read last.
+             */
+            control:
+                setPlate || powerToggle ? (
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                        {setPlate}
+                        {powerToggle}
+                    </div>
+                ) : null,
             footer:
                 context.layout === 'default' && (asSlider || withPresets || modes.length) ? (
                     <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 6 }}>

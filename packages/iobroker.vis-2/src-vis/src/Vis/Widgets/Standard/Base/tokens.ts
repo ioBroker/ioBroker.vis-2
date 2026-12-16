@@ -5,8 +5,9 @@ import { withAlpha } from './controls/colorUtils';
 /**
  * The sizes every widget of the sets `relative` and `absolute` is built from.
  *
- * They follow the widgets of `ioBroker.aura`, which these two sets are modelled on: a card of 12px radius with
- * 16px of air, a quiet name of 12px over a value of 20px, and a 20px icon that carries the colour of the state.
+ * They started from the widgets of `ioBroker.aura`, which these two sets are modelled on, and were made a little
+ * calmer since: a card of 14px radius with 12px of air, a name of 14px over a value of 22px in medium rather than
+ * bold, and a 20px icon on a small plate tinted in the colour of the state.
  * The set `relative` takes them as they are - the cells of a section are all about one size - while `absolute`
  * scales them to the box the widget was dragged to, see `scaleTokens`.
  */
@@ -30,13 +31,13 @@ export interface StandardTokens {
 }
 
 export const TOKENS: StandardTokens = {
-    radius: 12,
+    radius: 14,
     gap: 8,
-    padding: 16,
+    padding: 12,
     iconSize: 20,
-    titleSize: 12,
-    valueSize: 20,
-    smallSize: 14,
+    titleSize: 14,
+    valueSize: 22,
+    smallSize: 13,
     minControl: 24,
 };
 
@@ -77,9 +78,11 @@ export function scaleTokens(box: { width: number; height: number }, base: Standa
 /**
  * The four colours a device is shown in, and the one it is shown in while it does nothing.
  *
- * Which of them a device takes is the device's own business: a switch is green when it is on, a lamp yellow, a
- * blind and a cooling thermostat blue, an alarm red, and anything at rest takes `off`. They all come out of the
- * theme, so the two new themes carry them without a line of widget code.
+ * Which of them a device takes is the device's own business, but the colours mean the same everywhere: blue is a
+ * device that is on or running, yellow a lamp that is lit and anything that wants a look (a window left open, a
+ * door unlocked), red an alarm, and anything at rest takes `off`. Green is no longer "all is well" - a closed
+ * window or a disarmed alarm is the normal case and stays quiet - and is left to the thermostat and to what
+ * produces energy. They all come out of the theme, so the two new themes carry them without a line of widget code.
  *
  * @param theme - the theme of the editor or of the runtime
  */

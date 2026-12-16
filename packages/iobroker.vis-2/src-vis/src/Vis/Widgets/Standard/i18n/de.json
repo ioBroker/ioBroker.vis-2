@@ -61,7 +61,7 @@
   "clock_digital": "Ziffern",
   "clock_mode": "Zeiger oder Ziffern",
   "clock_seconds": "Mit Sekunden",
-  "closed": "Geschlossen",
+  "closed": "Zu",
   "color_off": "Farbe bei inaktiv",
   "color_on": "Farbe bei aktiv",
   "column_background": "Hintergrund",
@@ -531,5 +531,7 @@
   "zone_open": "Zonen sind Kontakte (offen / geschlossen)",
   "zone_open_tooltip": "Für Zonen, die Fenster und Türen sind: eine Zone, die an ist, sagt offen und wird gelb gezeigt, als etwas zum Nachsehen. Ohne das ist eine Zone, die an ist, scharf und wird grün gezeigt.",
   "zone_text_tooltip": "Leer nimmt das Wort, das der Datenpunkt selbst für seinen Wert hat, und sonst an und aus - oder offen und geschlossen, siehe oben.",
-  "zones_count": "Zonen"
+  "zones_count": "Zonen",
+  "blind_drawing": "Zeichnung anzeigen",
+  "blind_drawing_tooltip": "Ohne Zeichnung zeigt die Karte den Wert unter dem Namen und eine Zeile mit dem Schieberegler zwischen den Knöpfen ab und auf - für kleine Karten und das Handy"
 }

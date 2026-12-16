@@ -23,8 +23,9 @@ export interface SlideToggleProps {
  * @param props - the state, the two colours and what to do when it is pressed
  */
 export default function SlideToggle(props: SlideToggleProps): React.JSX.Element {
-    const width = props.width || 48;
-    const height = Math.round(width / 2);
+    // 40 wide and 22 high, with an 18px thumb: a little slimmer than it was, still a whole fingertip
+    const width = props.width || 40;
+    const height = props.width ? Math.round(width / 2) : 22;
     const thumb = height - 4;
 
     return (
@@ -59,7 +60,7 @@ export default function SlideToggle(props: SlideToggleProps): React.JSX.Element 
                     height: thumb,
                     borderRadius: '50%',
                     background: '#fff',
-                    boxShadow: '0 1px 3px rgba(0, 0, 0, 0.3)',
+                    boxShadow: '0 1px 3px rgba(0, 0, 0, 0.35)',
                     transform: props.on ? `translateX(${width - thumb - 4}px)` : undefined,
                     transition: 'transform 0.2s',
                 }}

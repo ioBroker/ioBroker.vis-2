@@ -1,9 +1,9 @@
 import React from 'react';
 
 import {
-    Cyclone as DryerIcon,
-    LocalLaundryService as WasherIcon,
-    Restaurant as DishwasherIcon,
+    CycloneOutlined as DryerIcon,
+    LocalLaundryServiceOutlined as WasherIcon,
+    RestaurantOutlined as DishwasherIcon,
 } from '@mui/icons-material';
 
 import ApplianceDrum from '../Base/controls/ApplianceDrum';
@@ -307,7 +307,9 @@ const applianceDevice = defineDeviceWidget<ApplianceRxData>({
                   : (remaining ?? 0) > 0;
 
         const finished = !running && DONE_WORDS.includes(plain);
-        const accent = running ? accents.blue : finished ? accents.green : accents.off;
+        // a machine that is done wants to be emptied - something to look at, in the colour of the open window,
+        // rather than good news in green
+        const accent = running ? accents.blue : finished ? accents.yellow : accents.off;
 
         const program = data.oidProgram ? wordOf(context, 'oidProgram', context.valueOf('oidProgram')) : '';
         const idle = finished ? t('appliance_done') : known ? word || t('off') : '--';
@@ -330,7 +332,7 @@ const applianceDevice = defineDeviceWidget<ApplianceRxData>({
             active: finished,
             icon: <Glyph style={{ width: '100%', height: '100%' }} />,
             value: running ? word || t('appliance_running') : idle,
-            valueColor: accent,
+            valueColor: running || finished ? accent : undefined,
             label: note,
             stateText: note || idle,
             body:

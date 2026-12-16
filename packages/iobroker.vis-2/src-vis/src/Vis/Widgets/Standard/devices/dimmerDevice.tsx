@@ -1,6 +1,6 @@
 import React from 'react';
 
-import { Lightbulb as DimmerIcon } from '@mui/icons-material';
+import { LightbulbOutlined as DimmerIcon } from '@mui/icons-material';
 
 import { Types } from '../Base/deviceTypes';
 

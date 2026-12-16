@@ -531,5 +531,7 @@
   "zone_open": "Zones are contacts (open / closed)",
   "zone_open_tooltip": "For zones that are windows and doors: a zone that is on says open and is shown in yellow, as something to look at. Without it, a zone that is on is watching and is shown in green.",
   "zone_text_tooltip": "Empty takes the word the state itself has for its value, and otherwise on and off - or open and closed, see above.",
-  "zones_count": "Zones"
+  "zones_count": "Zones",
+  "blind_drawing": "Draw the window",
+  "blind_drawing_tooltip": "Without it the card shows the value under the name and one row with the slider between the down and up buttons - for small cards and phones"
 }

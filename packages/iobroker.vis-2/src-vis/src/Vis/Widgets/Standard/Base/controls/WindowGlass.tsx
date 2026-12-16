@@ -26,6 +26,12 @@ export interface WindowGlassProps {
 /** The box everything is drawn in */
 export const BOX = { width: 100, height: 88 };
 
+/**
+ * The air the drawing leaves around itself, as a share of the box on every side: just enough that the window
+ * does not touch the edge of its room. A card three rows high has little room to give away.
+ */
+const AIR = 0.04;
+
 /** How far the near edge of an open leaf leans out of the frame at the top, and at the bottom */
 const LEAN_TOP = 6;
 const LEAN_BOTTOM = 6;
@@ -168,7 +174,11 @@ export default function WindowGlass(props: WindowGlassProps): React.JSX.Element 
     const open = props.state !== 'closed';
     const colour = open ? props.accent : props.outline;
 
-    const { frame } = leafBox(kind);
+    const { frame, leaf } = leafBox(kind);
+    // a closed window shows its panes and a little light on the glass; a door, and a leaf that moves, do not
+    const panes = !door && props.state === 'closed';
+    const midX = (leaf.left + leaf.right) / 2;
+    const midY = (leaf.top + leaf.bottom) / 2;
     const corners = leafCorners(props.state, kind, handleRight ? 'right' : 'left');
     const sash = `${corners.map((corner, index) => `${index ? 'L' : 'M'}${corner.x} ${corner.y}`).join(' ')} Z`;
 
@@ -178,7 +188,7 @@ export default function WindowGlass(props: WindowGlassProps): React.JSX.Element 
 
     return (
         <svg
-            viewBox={`0 0 ${BOX.width} ${BOX.height}`}
+            viewBox={`${-BOX.width * AIR} ${-BOX.height * AIR} ${BOX.width * (1 + 2 * AIR)} ${BOX.height * (1 + 2 * AIR)}`}
             preserveAspectRatio="xMidYMid meet"
             style={{ width: '100%', height: '100%', display: 'block' }}
         >
@@ -188,7 +198,7 @@ export default function WindowGlass(props: WindowGlassProps): React.JSX.Element 
                 y={frame.y}
                 width={frame.width}
                 height={frame.height}
-                rx="3"
+                rx="4"
                 fill={props.background}
                 stroke={props.outline}
                 strokeWidth={LINE}
@@ -214,7 +224,28 @@ export default function WindowGlass(props: WindowGlassProps): React.JSX.Element 
                 style={{ transition: 'd 0.3s, fill 0.3s, stroke 0.3s' }}
             />
 
-            {/* a door is opened by a lever, a window by a knob - the second thing that tells the two apart */}
+            {panes ? (
+                <>
+                    <path
+                        d={`M${midX} ${leaf.top} V${leaf.bottom} M${leaf.left} ${midY} H${leaf.right}`}
+                        stroke={props.outline}
+                        strokeOpacity={0.6}
+                        strokeWidth={1}
+                        vectorEffect="non-scaling-stroke"
+                    />
+                    <path
+                        d={`M${leaf.left + 7} ${leaf.top + 17} L${leaf.left + 17} ${leaf.top + 7} M${leaf.left + 7} ${leaf.top + 26} L${leaf.left + 26} ${leaf.top + 7}`}
+                        stroke="#fff"
+                        strokeOpacity={0.14}
+                        strokeWidth={2}
+                        strokeLinecap="round"
+                        vectorEffect="non-scaling-stroke"
+                    />
+                </>
+            ) : null}
+
+            {/* a door is opened by a lever, a window by a knob - the second thing that tells the two apart. A closed
+                window shows no knob: its panes say what it is, and the knob comes with the leaf when it opens */}
             {door ? (
                 <rect
                     x={handleRight ? handleX - 9 : handleX - 2}
@@ -225,7 +256,7 @@ export default function WindowGlass(props: WindowGlassProps): React.JSX.Element 
                     fill={colour}
                     style={{ transition: 'all 0.3s' }}
                 />
-            ) : (
+            ) : panes ? null : (
                 <circle
                     cx={handleX}
                     cy={handleY}

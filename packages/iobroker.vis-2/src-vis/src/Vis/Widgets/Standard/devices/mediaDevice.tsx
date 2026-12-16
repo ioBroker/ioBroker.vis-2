@@ -3,7 +3,7 @@ import React from 'react';
 import { IconPlayPause } from '@iobroker/gui-components';
 
 import {
-    MusicNote as MediaIcon,
+    MusicNoteOutlined as MediaIcon,
     SkipNext as NextIcon,
     SkipPrevious as PreviousIcon,
     VolumeOff as MutedIcon,

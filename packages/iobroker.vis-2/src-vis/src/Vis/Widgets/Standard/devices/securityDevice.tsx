@@ -2,16 +2,17 @@ import React from 'react';
 
 import {
     Bedtime as NightIcon,
-    GppBad as AlarmIcon,
-    GppGood as ArmedIcon,
+    GppBadOutlined as AlarmIcon,
+    GppGoodOutlined as ArmedIcon,
     Home as HomeIcon,
     Lock as InsideIcon,
     MoreTime as DelayIcon,
-    Shield as DisarmedIcon,
+    ShieldOutlined as DisarmedIcon,
 } from '@mui/icons-material';
 
-import { I18n, Utils } from '@iobroker/gui-components';
+import { I18n } from '@iobroker/gui-components';
 
+import { withAlpha } from '../Base/controls/colorUtils';
 import { asText } from '../Base/controls/stateValue';
 import { defineDeviceWidget, type DeviceContext, type StandardRxData } from '../Base/defineDeviceWidget';
 
@@ -206,7 +207,8 @@ const securityDevice = defineDeviceWidget<SecurityRxData>({
         const current = asText(raw);
         const modeLabel = modes.find(one => one.value === current)?.label;
 
-        const accent = alarm ? accents.red : !known ? accents.off : armed ? accents.blue : accents.green;
+        // a disarmed system is the normal case and stays quiet: only armed and alarm carry a colour
+        const accent = alarm ? accents.red : !known ? accents.off : armed ? accents.blue : accents.off;
         const word = alarm ? t('security_alarm') : modeLabel || t(armed ? 'security_armed' : 'security_disarmed');
 
         /** The colours the modes are told apart by */
@@ -237,8 +239,6 @@ const securityDevice = defineDeviceWidget<SecurityRxData>({
             colour: string,
             options: { active?: boolean; wide?: boolean } = {},
         ): React.JSX.Element => {
-            const ink = options.active ? (Utils.isUseBright(colour) ? '#FFFFFF' : '#000000') : colour;
-
             return (
                 <button
                     // the buttons are handed over as a list, and a list of elements wants a key
@@ -255,12 +255,15 @@ const securityDevice = defineDeviceWidget<SecurityRxData>({
                         minWidth: 0,
                         padding: options.wide ? '8px 6px' : '8px 4px',
                         borderRadius: 10,
-                        border: `1px solid ${options.active ? colour : theme.palette.divider}`,
-                        background: options.active ? colour : 'transparent',
-                        color: ink,
+                        // the face every button of these sets has: filled faintly, the one that is on in its colour
+                        border: 'none',
+                        background: options.active
+                            ? withAlpha(colour, 0.18)
+                            : withAlpha(theme.palette.text.primary, 0.06),
+                        color: options.active ? colour : theme.palette.text.secondary,
                         font: 'inherit',
-                        fontSize: 12,
-                        fontWeight: 600,
+                        fontSize: 13,
+                        fontWeight: 500,
                         whiteSpace: 'nowrap',
                         overflow: 'hidden',
                         textOverflow: 'ellipsis',
@@ -490,7 +493,7 @@ const securityDevice = defineDeviceWidget<SecurityRxData>({
                 <DisarmedIcon style={{ width: '100%', height: '100%' }} />
             ),
             value: known || alarm ? word : '--',
-            valueColor: accent,
+            valueColor: alarm || armed ? accent : undefined,
             stateText: known || alarm ? word : '--',
             // the card says how much room it has, so the blocks that matter least go first where it is short
             container: true,

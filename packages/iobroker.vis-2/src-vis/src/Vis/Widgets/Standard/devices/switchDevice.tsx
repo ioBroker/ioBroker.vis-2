@@ -1,11 +1,12 @@
 import React from 'react';
 
-import { PowerSettingsNew as SwitchIcon } from '@mui/icons-material';
+import { PowerSettingsNewOutlined as SwitchIcon } from '@mui/icons-material';
 
 import { Types } from '../Base/deviceTypes';
 
 import { defineDeviceWidget, type StandardRxData } from '../Base/defineDeviceWidget';
 import SlideToggle from '../Base/controls/SlideToggle';
+import { withAlpha } from '../Base/controls/colorUtils';
 
 interface SwitchRxData extends StandardRxData {
     /** What the device reports, if that is not the state it is switched by */
@@ -29,8 +30,14 @@ function isOn(value: unknown, onValue?: string): boolean {
 /**
  * The switch: a socket, a lamp, a pump - anything that is on or off.
  *
- * It is also where a kind of device none of the others knows ends up, as long as its state is a boolean. Green
- * is what a switch that is on looks like, as in `ioBroker.aura`.
+ * It is also where a kind of device none of the others knows ends up, as long as its state is a boolean. Blue
+ * is what a switch that is on looks like: green used to be, but green said "all is well" on half the cards of a
+ * page, and a socket that is on is not good news, it is simply on.
+ *
+ * A card that was made higher than a switch needs - beside a window, say - shows the icon large in the free
+ * room between the name and the value instead of leaving a hole there. On a card of normal height that room is
+ * not there and the large icon is not drawn; which of the two is decided by the room itself
+ * (`.vis-switch-figure` in `vis.css`), so nobody has to set it.
  */
 const switchDevice = defineDeviceWidget<SwitchRxData>({
     name: 'Switch',
@@ -65,7 +72,8 @@ const switchDevice = defineDeviceWidget<SwitchRxData>({
         const known = reported !== undefined && reported !== null;
         const on = isOn(reported, data.onValue);
         const readOnly = data.readOnly === true || data.readOnly === 'true';
-        const accent = known && on ? accents.green : accents.off;
+        const accent = known && on ? accents.blue : accents.off;
+        const icon = <SwitchIcon style={{ width: '100%', height: '100%' }} />;
 
         const toggle = (): void => {
             if (!readOnly && data.oid) {
@@ -77,7 +85,22 @@ const switchDevice = defineDeviceWidget<SwitchRxData>({
         return {
             accent,
             active: known && on,
-            icon: <SwitchIcon style={{ width: '100%', height: '100%' }} />,
+            icon,
+            /*
+             * Only under a name: a card without one moves its value and switch up into the header's place, so a
+             * tile one row high still shows icon, value and switch, and a body would hold that row down.
+             */
+            body:
+                context.layout === 'default' && data.widgetTitle && (!data.header || data.header === 'full') ? (
+                    <div className="vis-switch-figure">
+                        <div
+                            className="vis-switch-figure-plate"
+                            style={{ color: accent, background: withAlpha(accent, known && on ? 0.18 : 0.1) }}
+                        >
+                            <div className="vis-switch-figure-icon">{icon}</div>
+                        </div>
+                    </div>
+                ) : undefined,
             value: known ? t(on ? 'on' : 'off') : '--',
             valueColor: accent,
             stateText: known ? t(on ? 'on' : 'off') : '--',
@@ -85,7 +108,7 @@ const switchDevice = defineDeviceWidget<SwitchRxData>({
                 <SlideToggle
                     on={on}
                     disabled={!known}
-                    color={accents.green}
+                    color={accents.blue}
                     offColor={context.theme.palette.divider}
                     onChange={toggle}
                 />
