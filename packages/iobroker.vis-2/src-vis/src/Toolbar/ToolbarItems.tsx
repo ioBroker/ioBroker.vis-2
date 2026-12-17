@@ -115,6 +115,8 @@ export interface IconButtonToolbarItem extends BaseToolbarItem {
     selected?: boolean;
     size?: 'small' | 'inherit' | 'default' | 'large' | 'normal';
     color?: string;
+    /** Style of the icon alone, e.g. a round background that the label of the button does not get */
+    iconStyle?: React.CSSProperties;
     subName?: string;
 }
 
@@ -343,7 +345,10 @@ class ToolbarItems extends React.Component<ToolbarItemsProps, ToolbarItemsState>
                     }}
                 >
                     <div>
-                        <item.Icon fontSize={item.size ? item.size : 'small'} />
+                        <item.Icon
+                            fontSize={item.size ? item.size : 'small'}
+                            style={item.iconStyle}
+                        />
                     </div>
                     <div>{I18n.t(item.name || '')}</div>
                     {item.subName ? <div style={{ fontSize: 10, opacity: 0.6 }}>{item.subName}</div> : null}
@@ -364,7 +369,10 @@ class ToolbarItems extends React.Component<ToolbarItemsProps, ToolbarItemsState>
                         onClick={() => this.onAction(item)}
                         style={{ height: full ? '100%' : undefined, color: item.color }}
                     >
-                        <item.Icon fontSize={(item.size ? item.size : 'small') as any} />
+                        <item.Icon
+                            fontSize={(item.size ? item.size : 'small') as any}
+                            style={item.iconStyle}
+                        />
                     </IconButton>
                 </div>
             </Tooltip>
