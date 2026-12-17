@@ -389,7 +389,18 @@ const Widgets: React.FC<WidgetsProps> = props => {
                         {
                             type: 'icon-button',
                             Icon: props.widgetHint === 'hide' ? VisibilityOffIcon : VisibilityIcon,
-                            color: props.widgetHint === 'light' ? 'white' : 'black',
+                            // The icon keeps the color of the editor theme. Light and dark hints are shown as a
+                            // small round plate in the color of the hint, so it is visible in both editor themes.
+                            iconStyle:
+                                props.widgetHint === 'hide'
+                                    ? undefined
+                                    : {
+                                          color: props.widgetHint === 'light' ? '#000' : '#fff',
+                                          backgroundColor: props.widgetHint === 'light' ? '#fff' : '#000',
+                                          border: `1px solid ${props.theme.palette.text.primary}`,
+                                          borderRadius: '50%',
+                                          padding: 1,
+                                      },
                             name: `Toggle widget hint (${props.widgetHint})`,
                             disabled: !props.editMode,
                             onAction: () => props.toggleWidgetHint(),
