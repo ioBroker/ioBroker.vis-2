@@ -37,6 +37,16 @@ export interface RemoteWidgetAdapter {
     instances: RemoteInstance[];
 }
 
+/** An adapter on another host whose widgets could not be fetched and are not shown, for the system health of admin */
+export interface RemoteWidgetProblem {
+    /** e.g. `wattcycle` */
+    adapter: string;
+    /** The host they were fetched from */
+    host: string;
+    /** Why it failed */
+    error: string;
+}
+
 /** What is stored next to the fetched widgets: where and in which version they came from */
 interface CacheMarker {
     host: string;
@@ -122,6 +132,9 @@ interface CacheLogger {
 export class RemoteWidgetCache {
     /** What was already reported, so that a rebuild does not repeat the same warning */
     private readonly reported = new Set<string>();
+
+    /** The adapters of the last {@link collect} whose widgets could not be fetched and have no copy to show */
+    public failed: RemoteWidgetProblem[] = [];
 
     /**
      * @param dir - directory of the cache, e.g. `iobroker-data/vis-2.0/remote-widgets`
@@ -210,6 +223,7 @@ export class RemoteWidgetCache {
      */
     async collect(adapters: RemoteWidgetAdapter[]): Promise<WidgetSetSource[]> {
         const sets: WidgetSetSource[] = [];
+        const failed: RemoteWidgetProblem[] = [];
 
         for (const { adapter, instances } of adapters) {
             const adapterDir = join(this.dir, `iobroker.${adapter}`);
@@ -235,6 +249,9 @@ export class RemoteWidgetCache {
                         await this.fetch(adapter, source, adapterDir);
                         marker = { host: source.host, version: source.version };
                     } catch (e) {
+                        if (!marker) {
+                            failed.push({ adapter, host: source.host, error: (e as Error).message });
+                        }
                         this.once(
                             'warn',
                             `fail:${adapter}:${source.host}:${source.version}:${(e as Error).message}`,
@@ -263,6 +280,7 @@ export class RemoteWidgetCache {
         }
 
         await this.removeOthers(adapters);
+        this.failed = failed;
 
         return sets;
     }

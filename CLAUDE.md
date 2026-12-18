@@ -168,6 +168,8 @@ Widget IDs are template-literal types: `SingleWidgetId` = `` `w${string}` ``, `G
 - `lib/help.ts` — the answer of the message `help` (`common.supportedMessages.help`) for AI agents: the control
   interface (keep it in sync with `onUserCommand` in `visEngine.tsx`), the projects with views and dialogs, and the
   browsers that reported their view (`main.ts` subscribes `control.*` for that).
+- `lib/health.ts` — the answer of the message `getHealth` (`common.supportedMessages.health`) for the system
+  health of admin: what `main.ts` knows about the licenses and the upload of the widgets, without asking iobroker.net.
 
 ### Generated files — never edit by hand
 

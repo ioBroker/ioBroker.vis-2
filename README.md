@@ -407,6 +407,7 @@ IOB_URL=http://192.168.178.45:8082 npm run start  # an ioBroker on another machi
 * (@GermanBluefox) Fill level: the number in the font and weight of the other cards, the scale readable at 10 px at least and on a short tank only with its two ends
 * (@GermanBluefox) Weather: fog no longer puts four grey bars behind the temperature, which looked like a card still loading. The days of the forecast have air around their name and temperatures, which stood on the border of the day; the picture takes the room left between them, and on a short card the name and the temperatures are a little smaller
 * (GermanBluefox) The CSS tab shows the saved CSS right away and can no longer overwrite it with an empty text before it is loaded (#766)
+* (@GermanBluefox) Reports to the system health of admin 8.4: a license that is not valid or ends soon, widgets that cannot be loaded and widget sets without a valid license
 
 ### 2.20.19 (2026-12-13)
 * (@GermanBluefox) Renaming a view no longer makes the editor load everything again. Its open tab kept the old name, and for a moment the editor showed a view that was no longer there: it dropped all its panels for that and loaded every object and widget set anew - on a large installation long enough to look as if the editor never finished loading. The view keeps its place in the list of views and its tab keeps its place among the open ones; undo and redo of the rename go back to the view under the other name instead of an empty editor, and a redo right after an undo no longer fails

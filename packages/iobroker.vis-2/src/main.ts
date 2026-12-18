@@ -26,9 +26,27 @@ import {
     rememberBrowser,
 } from './lib/help';
 import { type ProjectUsage, type StateUsagesAnswer, analyzeProject, collectStateUsages } from './lib/stateUsages';
+import { type HealthFinding, type LicenseProblem, healthFindings, licenseEnd } from './lib/health';
 
 /** What `getStateUsages` keeps of a project: its usages, or why it has none; null if the folder holds no project */
 type ProjectUsages = { usages: ProjectUsage[]; error?: string } | null;
+
+/** The result of a license check: what is wrong, or when the valid license ends (null if it does not end) */
+interface LicenseResult {
+    problem: LicenseProblem | null;
+    end: number | null;
+}
+
+/**
+ * What identifies the license of a widget adapter as its instance has it: a changed license is checked anew
+ *
+ * @param name - the name of the adapter
+ * @param useLicenseManager - take the license from the license manager
+ * @param license - the license from the configuration
+ */
+function widgetLicenseKey(name: string, useLicenseManager: unknown, license: unknown): string {
+    return JSON.stringify([name, useLicenseManager, license]);
+}
 
 function loadIoPack(): ioBroker.AdapterObject {
     const path = `${__dirname}/../io-package.json`;
@@ -139,8 +157,18 @@ class VisAdapter extends Adapter {
     private repairFailedFor: string | null = null;
     private stoppingPromise: null | (() => void) = null;
     private isLicenseError = false;
+    /** What is wrong with the license of vis-2 since the start; null if it is valid or was not checked yet */
+    private licenseProblem: LicenseProblem | null = null;
+    /** When the license of vis-2 ends, in ms; null if it does not end or is not known */
+    private licenseEnd: number | null = null;
     /** The answers about licenses of widget adapters, see `checkWidgetLicense` */
     private readonly licenseChecks = new Map<string, { until: number; result: Promise<boolean> }>();
+    /** The widget adapters whose license was not valid when a browser asked, with the license that was checked */
+    private readonly widgetLicenseProblems = new Map<string, { key: string; problem: LicenseProblem }>();
+    /** The error of the last upload into the file storage; null if it ran through */
+    private uploadError: string | null = null;
+    /** A widget file that the file storage still lacked after the last upload */
+    private missingAfterUpload: string | null = null;
     private lastProgressUpdate: number = 0;
     private synchronizing = false;
     private synchronizingQueued: { forceBuild: boolean } | null = null;
@@ -215,6 +243,7 @@ class VisAdapter extends Adapter {
             }
             const instanceId = id;
             id = id.substring('system.adapter.'.length).replace(/\.\d+$/, '');
+            this.forgetWidgetLicense(id, instanceId, obj);
             let rebuild = false;
             // a set for vis-1 only is no set of vis-2, as in readAdapterList: else every change of its instance
             // object would start a rebuild that leaves the set out again
@@ -297,6 +326,15 @@ class VisAdapter extends Adapter {
             }
             return;
         }
+        if (msg?.command === 'getHealth') {
+            // the system health of admin (common.supportedMessages.health): from what is known, without asking
+            // iobroker.net
+            if (msg.callback) {
+                const answer = await this.healthAnswer().catch(e => ({ error: (e as Error).message }));
+                this.sendTo(msg.from, msg.command, answer, msg.callback);
+            }
+            return;
+        }
         if (msg?.command === 'checkLicense' && msg.message && msg.callback) {
             // the socket lets this message through for users who may send nothing else, so it is not trusted
             if (typeof msg.message !== 'string' || !/^[a-z0-9_-]+$/i.test(msg.message)) {
@@ -306,6 +344,11 @@ class VisAdapter extends Adapter {
             const obj = await this.getForeignObjectAsync(`system.adapter.${msg.message}.0`);
             if (!obj?.native || (!obj.native.license && !obj.native.useLicenseManager)) {
                 console.log(`[${msg.message}] License not found`);
+                this.rememberWidgetLicense(
+                    msg.message,
+                    widgetLicenseKey(msg.message, obj?.native?.useLicenseManager, obj?.native?.license),
+                    { reason: 'missing' },
+                );
                 this.sendTo(msg.from, msg.command, { error: 'License not found' }, msg.callback);
             } else {
                 const result = await this.checkWidgetLicense(
@@ -323,6 +366,65 @@ class VisAdapter extends Adapter {
             } else {
                 this.sendTo(msg.from, msg.command, { error: 'already running' }, msg.callback);
             }
+        }
+    }
+
+    /**
+     * The answer to `getHealth`: what is wrong now, from what vis-2 found at the start, at the last build and when
+     * the browsers asked for the licenses of widget sets
+     */
+    async healthAnswer(): Promise<HealthFinding[]> {
+        if (this.missingAfterUpload) {
+            // "iobroker upload vis-2" may have brought it since; one look into the file storage
+            if (await this.fileExistsAsync('vis-2', this.missingAfterUpload).catch(() => false)) {
+                this.missingAfterUpload = null;
+            }
+        }
+        return healthFindings({
+            license: this.licenseProblem,
+            licenseEnd: this.licenseEnd,
+            uploadError: this.uploadError,
+            missingWidgetFile: this.missingAfterUpload,
+            remoteWidgets: this.remoteWidgets?.failed,
+            // only of adapters that still bring widgets
+            widgetLicenses: [...this.widgetLicenseProblems]
+                .filter(([adapter]) => this.widgetInstances[adapter])
+                .map(([adapter, { problem }]) => ({ adapter, problem })),
+        });
+    }
+
+    /**
+     * Keep what the license check of a widget adapter found, for `getHealth`
+     *
+     * @param name - the name of the adapter, as the browser asked for it
+     * @param key - the license that was checked, see {@link widgetLicenseKey}
+     * @param problem - what is wrong, null if the license is valid
+     */
+    rememberWidgetLicense(name: string, key: string, problem: LicenseProblem | null): void {
+        if (!problem) {
+            this.widgetLicenseProblems.delete(name);
+        } else if (name !== 'vis' && name !== 'vis-2' && this.widgetInstances[name]) {
+            // anyone who may send messages can ask for any adapter: only widget sets are kept
+            this.widgetLicenseProblems.set(name, { key, problem });
+        }
+    }
+
+    /**
+     * Forget what was found about the license of a widget adapter once its first instance has another license or
+     * is gone: it is not known until a browser asks again
+     *
+     * @param name - the name of the adapter
+     * @param instanceId - the id of the changed instance object
+     * @param obj - the object, null if it was deleted
+     */
+    forgetWidgetLicense(name: string, instanceId: string, obj: ioBroker.Object | null | undefined): void {
+        const known = this.widgetLicenseProblems.get(name);
+        if (
+            known &&
+            instanceId === `system.adapter.${name}.0` &&
+            (!obj || known.key !== widgetLicenseKey(name, obj.native?.useLicenseManager, obj.native?.license))
+        ) {
+            this.widgetLicenseProblems.delete(name);
         }
     }
 
@@ -706,8 +808,12 @@ class VisAdapter extends Adapter {
             try {
                 await this.uploadAdapter();
                 uploaded = true;
+                this.uploadError = null;
             } catch (e) {
                 this.log.error(`Could not upload adapter: ${e.message}`);
+                // what the file storage has now is not known: the error says it all
+                this.uploadError = e.message || String(e);
+                this.missingAfterUpload = null;
             }
 
             // terminate promise
@@ -729,6 +835,7 @@ class VisAdapter extends Adapter {
                 // follows every change of a widget adapter. One more try only when the files change, or at the next
                 // start.
                 missingFile = await this.missingWidgetFile(widgetSets, enabledList);
+                this.missingAfterUpload = missingFile;
                 if (missingFile) {
                     this.repairFailedFor = fingerprint;
                     this.log.warn(
@@ -737,6 +844,12 @@ class VisAdapter extends Adapter {
                 }
             }
         } else {
+            // the file storage has the pages of www/: an upload that failed before is repaired
+            this.uploadError = null;
+            if (this.repairFailedFor !== fingerprint) {
+                // the file storage was looked into above and has all widget files
+                this.missingAfterUpload = null;
+            }
             const state = await this.getStateAsync('info.uploaded');
             if (state?.val == null) {
                 await this.setState('info.uploaded', Date.now(), true);
@@ -945,7 +1058,7 @@ if (typeof exports !== 'undefined') {
     async getSuitableLicensesEx(
         all: boolean,
         name: string,
-    ): Promise<{ json: string; usedBy: string; invoice: string }[]> {
+    ): Promise<{ json: string; usedBy: string; invoice: string; decoded: { valid_till: string } }[]> {
         // activate it again as js-controller 5.0.19 will be mainstream
         // return this.getSuitableLicenses(all, name);
 
@@ -1109,7 +1222,7 @@ if (typeof exports !== 'undefined') {
         uuid: string,
         originalError: Error | undefined,
         adapterName: string,
-    ): Promise<boolean> {
+    ): Promise<LicenseProblem | null> {
         const _obj = adapterName
             ? await this.getForeignObjectAsync(`system.adapter.${adapterName === 'vis' ? 'vis-2' : adapterName}`)
             : null;
@@ -1125,19 +1238,19 @@ if (typeof exports !== 'undefined') {
 
         if (license && license.expires * 1000 < new Date().getTime()) {
             this.log.error(`License error: Expired on ${new Date(license.expires * 1000).toString()}`);
-            return true;
+            return { reason: 'expired', end: license.expires * 1000 };
         }
         if (!license) {
             this.log.error(`License error: License is empty${originalError ? ` and ${originalError}` : ''}`);
-            return true;
+            return { reason: 'missing' };
         }
         if (uuid.length !== 36 && license.invoice === 'free' && !uuid.startsWith('IO')) {
             this.log.error('Cannot use free license with commercial device!');
-            return true;
+            return { reason: 'freeOnCommercial' };
         }
         if (license.name !== adapterName && license.name !== `iobroker.${adapterName}`) {
             this.log.error(`License is for other adapter "${license.name}". Expected "iobroker.${adapterName}"`);
-            return true;
+            return { reason: 'otherAdapter', detail: license.name };
         }
         if (
             (license.type !== 'commercial' && version !== '1' && version !== license.version) ||
@@ -1150,7 +1263,7 @@ if (typeof exports !== 'undefined') {
             this.log.error(
                 `License is for other adapter version "${license.name}@${license.version}". Expected "iobroker.${adapterName}@${version}"`,
             );
-            return true;
+            return { reason: 'otherVersion', detail: `${license.name}@${license.version}` };
         }
         const code = [];
         for (let i = 0; i < license.type.length; i++) {
@@ -1159,29 +1272,39 @@ if (typeof exports !== 'undefined') {
 
         if (license.uuid && uuid !== license.uuid) {
             this.log.error(`License is for other device with UUID "${license.uuid}". This device has UUID "${uuid}"`);
-            return true;
+            return { reason: 'otherDevice' };
         }
 
         const t = '\u0063\u006f\u006d\u006d\u0065\u0072\u0063\u0069\u0061\u006c';
+        // only a commercial license is valid without iobroker.net
+        const notVerified: LicenseProblem = {
+            reason: 'notVerified',
+            detail: originalError ? String(originalError.message || originalError) : undefined,
+        };
         if (t.length !== code.length) {
             if (originalError) {
                 this.log.error(`Cannot check license: ${originalError}`);
             }
-            return true;
+            return notVerified;
         }
         for (let s = 0; s < code.length; s++) {
             if (code[s] !== `\\u00${t.charCodeAt(s).toString(16)}`) {
                 if (originalError) {
                     this.log.error(`Cannot check license: ${originalError}`);
                 }
-                return true;
+                return notVerified;
             }
         }
 
-        return false;
+        return null;
     }
 
-    async check(license: string, uuid: string, originalError: Error | undefined, name: string): Promise<boolean> {
+    async check(
+        license: string,
+        uuid: string,
+        originalError: Error | undefined,
+        name: string,
+    ): Promise<LicenseProblem | null> {
         try {
             const decoded: {
                 name: string;
@@ -1205,11 +1328,12 @@ if (typeof exports !== 'undefined') {
             return await this.checkLicense(decoded, uuid, originalError, name);
         } catch (err) {
             this.log.error(`Cannot check license: ${(originalError as Error) || (err as Error)}`);
-            return true;
+            const error = (originalError as Error) || (err as Error);
+            return { reason: 'notVerified', detail: String(error?.message || error) };
         }
     }
 
-    async doLicense(license: string, uuid: string, adapterName: string): Promise<boolean> {
+    async doLicense(license: string, uuid: string, adapterName: string): Promise<LicenseProblem | null> {
         let version = this.version?.split('.')[0] || '2';
         // take the version of checked adapter
         if (adapterName !== 'vis' && adapterName !== 'vis-2') {
@@ -1257,7 +1381,7 @@ if (typeof exports !== 'undefined') {
                                     this.log.error(
                                         `License is for other adapter "${data.name}". Expected "iobroker.${adapterName}"`,
                                     );
-                                    resolve(true);
+                                    resolve({ reason: 'otherAdapter', detail: data.name });
                                 } else if (uuid.length !== 36 && uuid.substring(0, 2) !== 'IO') {
                                     try {
                                         const decoded: {
@@ -1281,23 +1405,29 @@ if (typeof exports !== 'undefined') {
                                         };
                                         if (!decoded || decoded.invoice === 'free') {
                                             this.log.error('Cannot use free license with commercial device!');
-                                            resolve(true);
+                                            resolve({ reason: 'freeOnCommercial' });
                                         } else {
-                                            resolve(false);
+                                            resolve(null);
                                         }
                                     } catch (err) {
                                         this.log.error(`Cannot check license: ${err}`);
-                                        resolve(true);
+                                        resolve({
+                                            reason: 'notVerified',
+                                            detail: String((err as Error)?.message || err),
+                                        });
                                     }
                                 } else {
                                     this.log.info('vis-2 license is OK.');
-                                    resolve(false);
+                                    resolve(null);
                                 }
                             } else {
                                 this.log.error(
                                     `License is invalid! Nothing updated. Error: ${data ? data.error || data.result : 'unknown'}`,
                                 );
-                                resolve(true);
+                                resolve({
+                                    reason: 'rejected',
+                                    detail: String((data ? data.error || data.result : '') || 'unknown'),
+                                });
                             }
                         } catch (err: unknown) {
                             this.log.warn(`License is invalid 2. Error: ${err as Error}`);
@@ -1607,34 +1737,50 @@ if (typeof exports !== 'undefined') {
         }
     }
 
-    async checkL(license: string, useLicenseManager: boolean, name: string): Promise<boolean> {
+    async checkL(license: string, useLicenseManager: boolean, name: string): Promise<LicenseResult> {
         if (name === 'vis-2') {
             name = 'vis';
         }
         const uuidObj = await this.getForeignObjectAsync('system.meta.uuid');
         if (!uuidObj?.native?.uuid) {
             this.log.error('UUID not found!');
-            return false;
+            return { problem: { reason: 'notVerified', detail: 'UUID not found' }, end: null };
         }
+        // the list of the license manager knows the end of a license too
+        let listedEnd: number | null = null;
         if (useLicenseManager) {
-            const result: { json: string; usedBy: string; invoice: string }[] = await this.getSuitableLicensesEx(
-                true,
-                name,
-            );
+            const result = await this.getSuitableLicensesEx(true, name);
             license = result[0]?.json;
+            listedEnd = licenseEnd(result[0]?.decoded);
         }
 
         if (!license) {
             this.log.error(`No license found for ${name}. Please get one on https://iobroker.net !`);
-            return false;
+            return { problem: { reason: 'missing' }, end: null };
         }
 
         license = license.trim();
 
+        let problem: LicenseProblem | null;
         try {
-            return !(await this.doLicense(license, uuidObj.native.uuid, name));
+            problem = await this.doLicense(license, uuidObj.native.uuid, name);
         } catch (err: unknown) {
-            return !(await this.check(license, uuidObj.native.uuid, (err as Error) || null, name));
+            problem = await this.check(license, uuidObj.native.uuid, (err as Error) || null, name);
+        }
+        return { problem, end: problem ? null : (this.endOfLicense(license) ?? listedEnd) };
+    }
+
+    /**
+     * When a license ends, read from the license itself
+     *
+     * @param license - the license, as entered
+     * @returns the end in ms, null if it does not end or cannot be read
+     */
+    endOfLicense(license: string): number | null {
+        try {
+            return licenseEnd(verify(license, cert, { algorithms: ['RS256'] }) as { expires?: unknown });
+        } catch {
+            return null;
         }
     }
 
@@ -1650,12 +1796,15 @@ if (typeof exports !== 'undefined') {
      * @param name the name of the adapter
      */
     private checkWidgetLicense(license: string, useLicenseManager: boolean, name: string): Promise<boolean> {
-        const key = JSON.stringify([name, useLicenseManager, license]);
+        const key = widgetLicenseKey(name, useLicenseManager, license);
         const known = this.licenseChecks.get(key);
         if (known && known.until > Date.now()) {
             return known.result;
         }
-        const result = this.checkL(license, useLicenseManager, name);
+        const result = this.checkL(license, useLicenseManager, name).then(({ problem }) => {
+            this.rememberWidgetLicense(name, key, problem);
+            return !problem;
+        });
         this.licenseChecks.set(key, { until: Date.now() + LICENSE_CHECK_TIME, result });
         // a check that broke says nothing about the license: the next page asks again
         result.catch(() => this.licenseChecks.delete(key));
@@ -1793,9 +1942,13 @@ if (typeof exports !== 'undefined') {
             (!this.visConfig.license || typeof this.visConfig.license !== 'string')
         ) {
             this.isLicenseError = true;
+            this.licenseProblem = { reason: 'missing' };
             this.log.error('No license found for vis-2. Please get one on https://iobroker.net !');
         } else {
-            this.isLicenseError = !(await this.checkL(this.visConfig.license, this.visConfig.useLicenseManager, 'vis'));
+            const { problem, end } = await this.checkL(this.visConfig.license, this.visConfig.useLicenseManager, 'vis');
+            this.isLicenseError = !!problem;
+            this.licenseProblem = problem;
+            this.licenseEnd = end;
         }
 
         await this.exportFormOlderVersions();
