@@ -393,6 +393,7 @@ IOB_URL=http://192.168.178.45:8082 npm run start  # an ioBroker on another machi
 -->
 ## Changelog
 ### **WORK IN PROGRESS**
+* (GermanBluefox) Player: optional stop, shuffle, repeat (off, one track, all) and album; adjustable sizes of title, artist, album and buttons; icons centred in their buttons (#757)
 * (@GermanBluefox) Fixed visibility of toolbar icons in light/dark editor theme (#771)
 * (@GermanBluefox) The widgets of the sets `relative` and `absolute` look calmer and more alike, in all four themes. The name is 14 px instead of 12 px and the value 22 px in medium instead of 20 px in bold; the icon of a card sits on a small plate tinted in the colour of the state, the card has a hairline instead of the divider around it, 14 px of radius and 12 px of air. The icons of the cards are outlined instead of filled. Toggles, sliders and buttons share one face: a slimmer toggle, a slider of 6 px with a white knob, and the buttons of a blind, the modes of a thermostat, the buttons of an alarm system and the jump links filled faintly instead of outlined, the modes in 13 px instead of 11 px
 * (@GermanBluefox) Colour says the state and nothing else: green no longer means "all is well". A switch that is on is blue, a closed window, a locked door and a disarmed alarm system stay quiet, an unlocked door and a finished washing machine are yellow like an open window, somebody at home is blue. The thermostat keeps its colours
