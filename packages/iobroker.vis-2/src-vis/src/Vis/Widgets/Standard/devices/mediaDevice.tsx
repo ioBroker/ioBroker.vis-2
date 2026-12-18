@@ -203,12 +203,7 @@ const mediaDevice = defineDeviceWidget<MediaRxData>({
         };
 
         /** `big` is the play button; `lit` is a small one that is switched on, like shuffle */
-        const round = (
-            icon: React.ReactNode,
-            onClick: () => void,
-            big?: boolean,
-            lit?: boolean,
-        ): React.JSX.Element => {
+        const round = (icon: React.ReactNode, onClick: () => void, big?: boolean, lit?: boolean): React.JSX.Element => {
             // a switch that is on says so also while the player is paused
             const color = big ? accent : accents.blue;
             return (
@@ -359,14 +354,7 @@ const mediaDevice = defineDeviceWidget<MediaRxData>({
                                       context.setValue(data.oidPrev as string, true),
                                   )
                                 : null}
-                            {round(
-                                <IconPlayPause
-                                    running={playing}
-                                    fontSize={bigIconSize}
-                                />,
-                                togglePlay,
-                                true,
-                            )}
+                            {round(<IconPlayPause running={playing} style={fill} />, togglePlay, true)}
                             {data.oidStop
                                 ? round(<StopIcon style={fill} />, () => context.setValue(data.oidStop as string, true))
                                 : null}
