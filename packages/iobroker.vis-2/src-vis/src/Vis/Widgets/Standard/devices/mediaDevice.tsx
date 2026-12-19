@@ -354,7 +354,14 @@ const mediaDevice = defineDeviceWidget<MediaRxData>({
                                       context.setValue(data.oidPrev as string, true),
                                   )
                                 : null}
-                            {round(<IconPlayPause running={playing} style={fill} />, togglePlay, true)}
+                            {round(
+                                <IconPlayPause
+                                    running={playing}
+                                    style={fill}
+                                />,
+                                togglePlay,
+                                true,
+                            )}
                             {data.oidStop
                                 ? round(<StopIcon style={fill} />, () => context.setValue(data.oidStop as string, true))
                                 : null}
