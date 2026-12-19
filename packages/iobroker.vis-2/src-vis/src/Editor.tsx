@@ -876,24 +876,39 @@ export default class Editor extends Runtime<EditorProps, EditorState> {
         return null;
     };
 
+    /**
+     * The keys of the editor are for the view: not while a field is edited, or a dialog or menu is open. Focus on
+     * anything else does not count - e.g. after a switch of the view the tab or button of the view can still have it.
+     */
+    static isKeyForView(): boolean {
+        const active = document.activeElement as HTMLElement | null;
+        if (!active || active.tagName === 'BODY') {
+            return true;
+        }
+        if (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA' || active.tagName === 'SELECT') {
+            return false;
+        }
+        return !active.isContentEditable && !active.closest('[role="dialog"], [role="menu"], [role="listbox"]');
+    }
+
     onKeyDown = async (e: KeyboardEvent): Promise<void> => {
         if (!this.state.editMode) {
             return;
         }
         const controlKey = e.ctrlKey || e.metaKey;
-        if (document.activeElement?.tagName === 'BODY') {
+        if (Editor.isKeyForView()) {
             if (controlKey && e.key === 'z' && this.state.historyCursor !== 0) {
                 e.preventDefault();
                 await this.undo();
             } else if (controlKey && e.key === 'y' && this.state.historyCursor !== this.state.history.length - 1) {
                 e.preventDefault();
                 await this.redo();
-            } else if (controlKey && e.key === 'v' && this.hasClipboard()) {
+            } else if (controlKey && e.key.toLowerCase() === 'v' && this.hasClipboard()) {
                 // also while widgets are selected: the copies go next to them, see placePastedWidgets()
                 e.preventDefault();
                 await this.pasteWidgets();
             } else if (this.state.selectedWidgets.length) {
-                if (controlKey && e.key === 'c') {
+                if (controlKey && e.key.toLowerCase() === 'c') {
                     e.preventDefault();
                     await this.copyWidgets();
                 } else if (controlKey && e.key === 'x') {
