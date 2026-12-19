@@ -54,7 +54,8 @@ interface CacheMarker {
 }
 
 /** Name of the file with the {@link CacheMarker} in the directory of an adapter */
-const MARKER_FILE = 'remote.json';
+export const REMOTE_MARKER_FILE = 'remote.json';
+const MARKER_FILE = REMOTE_MARKER_FILE;
 
 /**
  * Whether the instances of an adapter bring widgets for vis

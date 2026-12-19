@@ -8,6 +8,8 @@
 export const HELP_COMMANDS: { command: string; write: boolean }[] = [
     { command: 'help', write: false },
     { command: 'getStateUsages', write: false },
+    { command: 'widgetSets', write: false },
+    { command: 'getHealth', write: false },
     { command: 'rebuild', write: true },
 ];
 
@@ -165,6 +167,10 @@ export function helpText(options: {
         '',
         `Commands (send_to ${ns}): help (this text, only reads); getStateUsages (message {"ids": [...], "lang": "en"},`,
         'both optional: which widgets and views of which projects use which states, as admin shows it; only reads);',
+        'widgetSets (message {"format": "json", "lang": "en"}: the widget sets vis-2 found, their type - vis-1, vis-2,',
+        'react or web-components - and their problems; without "json" an HTML table; only reads); getHealth (the',
+        'findings for the system health of admin: licenses, the upload of the widgets, the errors and warnings of the',
+        'widget sets; only reads);',
         'rebuild (builds the widget pages anew after a widget set was installed or changed; only when the user asks).',
         '',
     ];

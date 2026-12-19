@@ -170,6 +170,10 @@ Widget IDs are template-literal types: `SingleWidgetId` = `` `w${string}` ``, `G
   browsers that reported their view (`main.ts` subscribes `control.*` for that).
 - `lib/health.ts` — the answer of the message `getHealth` (`common.supportedMessages.health`) for the system
   health of admin: what `main.ts` knows about the licenses and the upload of the widgets, without asking iobroker.net.
+- `lib/widgetReport.ts` — which widget sets were found, of which type (vis-1, vis-2, react, web components) and what
+  is wrong with them: the tab "Widgets" of the instance settings (message `widgetSets`, a `textSendTo` that admin shows
+  as HTML, so everything of other adapters is escaped) and the widget-set findings that `getHealth` adds to those of
+  `lib/health.ts` (`REPORTED_BY_HEALTH` keeps them from reporting a problem twice).
 
 ### Generated files — never edit by hand
 

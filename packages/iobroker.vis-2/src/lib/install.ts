@@ -14,7 +14,10 @@ import { createHash } from 'node:crypto';
 
 const wwwDir = existsSync(`${__dirname}/../../www/`) ? `${__dirname}/../../www/` : `${__dirname}/../www/`;
 
-const generic = ['basic', 'jqplot', 'jqui', 'swipe', 'tabs'];
+/** The HTML widget sets vis-2 brings itself in www/widgets; no adapter is named after them */
+export const BUILT_IN_HTML_SETS = ['basic', 'jqplot', 'jqui', 'swipe', 'tabs'];
+
+const generic = BUILT_IN_HTML_SETS;
 
 function copyFileSync(source: string, target: string, forceBuild?: boolean): boolean {
     let targetFile = target;

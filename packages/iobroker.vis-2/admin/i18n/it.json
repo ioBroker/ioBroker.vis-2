@@ -33,5 +33,7 @@
     "ai_custom_help": "Per esempio un modello sul proprio host: http://localhost:11434/v1",
     "ai_hint": "L'assistente nell'editor vis costruisce pagine per te. Gli serve una chiave di uno di questi fornitori; la chiave resta nell'adapter e non arriva mai al browser. Chi può aprire l'editor vis può usarlo — e con esso il tuo account presso il fornitore.",
     "ai_max_tokens_help": "Solo Anthropic ne ha bisogno; gli altri fornitori decidono da soli. Al raggiungimento del limite la risposta si interrompe a metà - e una chiamata a uno strumento tagliata a metà non costruisce nulla. I modelli più vecchi rifiutano valori superiori a 8192.",
-    "instruction": "Per utilizzare <b> vis </b>, devi ottenere il codice di licenza per esso. <br> <b>vis</b> è gratuito per uso privato, ma per uso commerciale ha un prezzo. <br> Tu può ottenere la licenza su <a href='https://iobroker.net' target='_blank'>iobroker.net</a> dopo una breve registrazione."
+    "instruction": "Per utilizzare <b> vis </b>, devi ottenere il codice di licenza per esso. <br> <b>vis</b> è gratuito per uso privato, ma per uso commerciale ha un prezzo. <br> Tu può ottenere la licenza su <a href='https://iobroker.net' target='_blank'>iobroker.net</a> dopo una breve registrazione.",
+    "Widgets": "Widget",
+    "widgets_not_alive": "Avvia l'istanza per vedere quali set di widget ha trovato."
 }

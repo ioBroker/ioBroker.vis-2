@@ -96,6 +96,27 @@
                 }
             }
         },
+        "widgets": {
+            "label": "Widgets",
+            "type": "panel",
+            "items": {
+                "_widgetsNotAlive": {
+                    "type": "staticText",
+                    "text": "widgets_not_alive",
+                    "hidden": "_alive",
+                    "xs": 12
+                },
+                "_widgets": {
+                    "newLine": true,
+                    "type": "textSendTo",
+                    "container": "html",
+                    "command": "widgetSets",
+                    "jsonData": "{\"lang\": \"${_system.language}\"}",
+                    "hidden": "!_alive",
+                    "xs": 12
+                }
+            }
+        },
         "ai": {
             "label": "AI assistant",
             "type": "panel",

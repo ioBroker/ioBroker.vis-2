@@ -344,6 +344,49 @@ An older vis-2 ignores `services`, so the widgets have to work without them, e.g
 running vis-2 renders services, a widget asks with `window.visRxWidget.FEATURES?.includes('services')` - e.g. to tell
 the user in the editor that the view needs "Render always" only if it does not.
 
+## Installed widget sets and their problems
+The tab "Widgets" in the settings of the instance lists every widget set vis-2 found, with its type, adapter, version and
+widgets, and what is wrong with it. The types:
+
+- `vis-1`: older widgets in HTML, drawn through can.js (the folder `widgets/` of an adapter)
+- `vis-2`: the widgets vis-2 brings itself
+- `react`: React widgets of adapters, loaded by module federation (`common.visWidgets`)
+- `web components`: custom elements of adapters, described by a manifest (`common.webComponents`)
+
+Only what can be seen without a browser is checked. A set that fails while it is loaded is named by the editor when it
+opens. The errors and warnings also go to the system health of admin, see below.
+
+AI agents get the whole list with the message `widgetSets` and `{"format": "json"}`.
+
+## System health
+vis-2 reports to the page "System health" of admin 8.4 (message `getHealth`, `common.supportedMessages.health`) what
+only it knows: its license, the upload of the widgets, and the errors and warnings of the widget sets that the tab
+"Widgets" shows (those lead to that tab). The kinds of findings, by which they can be switched off there:
+
+| Kind                   | Severity | Meaning and what to do                                                                                                       |
+|------------------------|----------|------------------------------------------------------------------------------------------------------------------------------|
+| `licenseInvalid`       | error    | The license of vis-2 is not valid; the message says why. Enter a valid license in the settings of the instance.              |
+| `licenseExpiring`      | warning  | The license of vis-2 ends within 14 days.                                                                                    |
+| `widgetLicenseInvalid` | warning  | A widget set that needs a license has none that is valid. Enter it in the settings of its adapter.                           |
+| `widgetFilesMissing`   | error    | Widget files could not be uploaded into the file storage, or the widgets of an adapter on another host could not be fetched. |
+| `fileMissing`          | error    | A file of the set is missing in the folder of vis-2. Install the adapter again.                                              |
+| `jsxRuntime`           | error    | The React set was built for React 18 and does not run in vis-2 with React 19. Update the adapter.                            |
+| `reactNotShared`       | error    | The React set does not share React with vis-2 and would load a second copy. It has to be built again.                        |
+| `duplicateName`        | error    | Two adapters bring a React set of the same name; only one of them is loaded.                                                 |
+| `nameMismatch`         | error    | A vis-1 file is not named after its adapter, so vis-2 leaves it out.                                                         |
+| `noUrl`                | error    | `common.visWidgets` gives no address of the set.                                                                             |
+| `manifestMissing`      | error    | The manifest of a web component is missing in the file storage (`<adapter>.admin`).                                          |
+| `manifestInvalid`      | error    | The manifest of a web component cannot be used; the message says why.                                                        |
+| `moduleMissing`        | error    | The module that a web component manifest names is missing.                                                                   |
+| `noWidgets`            | warning  | The set brings no widgets.                                                                                                   |
+| `i18nMissing`          | warning  | The translations of a React set are missing; its widgets show the keys instead of words.                                     |
+| `developerMode`        | warning  | The React set is loaded from a development server (`http://...`), not from ioBroker.                                         |
+| `duplicateTag`         | warning  | Two adapters bring the same custom element; only one of them is used.                                                        |
+| `remoteOld`            | warning  | The adapter is installed on another host only, and the newer version of its widgets could not be fetched from there.         |
+| `remoteTooOld`         | warning  | The adapter is installed on another host only, and the js-controller of vis-2 is too old to fetch its widgets (8.0 needed).  |
+
+Where the user can only update the adapter, the message says so; a problem of the adapter is for its developer to fix.
+
 ## Development and Debugging
 
 In order to make adjustments to the vis-2 editor itself, to search for errors and to debug, the following steps must be carried out.
@@ -409,6 +452,8 @@ IOB_URL=http://192.168.178.45:8082 npm run start  # an ioBroker on another machi
 * (@GermanBluefox) Weather: fog no longer puts four grey bars behind the temperature, which looked like a card still loading. The days of the forecast have air around their name and temperatures, which stood on the border of the day; the picture takes the room left between them, and on a short card the name and the temperatures are a little smaller
 * (GermanBluefox) The CSS tab shows the saved CSS right away and can no longer overwrite it with an empty text before it is loaded (#766)
 * (@GermanBluefox) Reports to the system health of admin 8.4: a license that is not valid or ends soon, widgets that cannot be loaded and widget sets without a valid license
+* (@GermanBluefox) The instance settings have a tab "Widgets": which widget sets vis-2 found, of which type (vis-1, vis-2, react, web components), from which adapter and version, with their widgets, and what is wrong with them - a file missing on disk or in the file storage, a React set built for React 18, a set in developer mode, two sets of the same name, a web component whose manifest or module is missing or invalid, a set that could not be copied from another host. AI agents get the same list with the message `widgetSets` (`{"format": "json"}`)
+* (@GermanBluefox) The system health of admin also shows the errors and warnings of the widget sets, each with a link to the tab "Widgets"
 
 ### 2.20.19 (2026-12-13)
 * (@GermanBluefox) Renaming a view no longer makes the editor load everything again. Its open tab kept the old name, and for a moment the editor showed a view that was no longer there: it dropped all its panels for that and loaded every object and widget set anew - on a large installation long enough to look as if the editor never finished loading. The view keeps its place in the list of views and its tab keeps its place among the open ones; undo and redo of the rename go back to the view under the other name instead of an empty editor, and a redo right after an undo no longer fails

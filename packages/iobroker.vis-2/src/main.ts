@@ -27,6 +27,16 @@ import {
 } from './lib/help';
 import { type ProjectUsage, type StateUsagesAnswer, analyzeProject, collectStateUsages } from './lib/stateUsages';
 import { type HealthFinding, type LicenseProblem, healthFindings, licenseEnd } from './lib/health';
+import {
+    collectWidgetReport,
+    isForVis1Only,
+    renderWidgetReport,
+    reportLanguage,
+    widgetHealthFindings,
+    widgetReportJson,
+    type WidgetHealthFinding,
+    type WidgetReport,
+} from './lib/widgetReport';
 
 /** What `getStateUsages` keeps of a project: its usages, or why it has none; null if the folder holds no project */
 type ProjectUsages = { usages: ProjectUsage[]; error?: string } | null;
@@ -61,6 +71,9 @@ function loadIoPack(): ioBroker.AdapterObject {
 const ioPack: ioBroker.AdapterObject = loadIoPack();
 
 const cert = readFileSync(`${__dirname}/lib/cloudCert.crt`);
+
+/** admin waits 10 s for the answer to `getHealth`; what is not collected by then is answered from the last check */
+const HEALTH_ANSWER_TIME = 8_000;
 
 /** How long the answer about a license is given again without asking iobroker.net: every page asks once it opens */
 const LICENSE_CHECK_TIME = 5 * 60_000;
@@ -134,16 +147,6 @@ function toVisWidgetInstance(obj: ioBroker.Object | null | undefined): VisWidget
     };
 }
 
-/**
- * Whether the widgets of an instance are for vis-1 only: vis-2 leaves its sets out
- *
- * @param obj - the instance object
- */
-function isForVis1Only(obj: ioBroker.Object | null | undefined): boolean {
-    const visWidgets = obj?.type === 'instance' ? obj.common.visWidgets : undefined;
-    return !!visWidgets && Object.values(visWidgets).some(w => w?.ignoreInVersions?.includes(2));
-}
-
 class VisAdapter extends Adapter {
     declare public visConfig: VisAdapterConfig;
     private widgetInstances: Record<string, string> = {};
@@ -181,6 +184,8 @@ class VisAdapter extends Adapter {
     private controlSeen = { instance: '', data: '' };
     /** What `getStateUsages` found in each project, by its folder; forgotten when its `vis-views.json` changes */
     private projectUsages = new Map<string, Promise<ProjectUsages>>();
+    /** The findings of the last `getHealth` that ran through with all widget sets read */
+    private lastHealth: WidgetHealthFinding[] | null = null;
     /** The changes of the project files are followed, so `projectUsages` may be kept */
     private projectFilesWatched = false;
     /** The AI assistant of the editor: providers, keys and the pushed answers, see `@iobroker/ai-core` */
@@ -335,6 +340,14 @@ class VisAdapter extends Adapter {
             }
             return;
         }
+        if (msg?.command === 'widgetSets') {
+            // the tab "Widgets" of the instance settings (textSendTo) and AI agents: which widget sets were found,
+            // of which type, and what is wrong with them
+            if (msg.callback) {
+                await this.answerWidgetSets(msg);
+            }
+            return;
+        }
         if (msg?.command === 'checkLicense' && msg.message && msg.callback) {
             // the socket lets this message through for users who may send nothing else, so it is not trusted
             if (typeof msg.message !== 'string' || !/^[a-z0-9_-]+$/i.test(msg.message)) {
@@ -371,16 +384,17 @@ class VisAdapter extends Adapter {
 
     /**
      * The answer to `getHealth`: what is wrong now, from what vis-2 found at the start, at the last build and when
-     * the browsers asked for the licenses of widget sets
+     * the browsers asked for the licenses of widget sets, and what is wrong with the widget sets themselves
      */
-    async healthAnswer(): Promise<HealthFinding[]> {
+    async healthAnswer(): Promise<(HealthFinding | WidgetHealthFinding)[]> {
         if (this.missingAfterUpload) {
             // "iobroker upload vis-2" may have brought it since; one look into the file storage
             if (await this.fileExistsAsync('vis-2', this.missingAfterUpload).catch(() => false)) {
                 this.missingAfterUpload = null;
             }
         }
-        return healthFindings({
+        const widgetSets = this.widgetSetFindings();
+        const found = healthFindings({
             license: this.licenseProblem,
             licenseEnd: this.licenseEnd,
             uploadError: this.uploadError,
@@ -390,6 +404,106 @@ class VisAdapter extends Adapter {
             widgetLicenses: [...this.widgetLicenseProblems]
                 .filter(([adapter]) => this.widgetInstances[adapter])
                 .map(([adapter, { problem }]) => ({ adapter, problem })),
+        });
+        return [...found, ...(await widgetSets)];
+    }
+
+    /**
+     * Answer `widgetSets`: the widget sets as an HTML table for the instance settings, or with `format: "json"` as data
+     *
+     * @param msg - the message; `message` may carry `lang` and `format`
+     */
+    async answerWidgetSets(msg: ioBroker.Message): Promise<void> {
+        const options = (msg.message && typeof msg.message === 'object' ? msg.message : {}) as {
+            lang?: string;
+            format?: string;
+        };
+        let lang = options.lang;
+        if (!lang) {
+            try {
+                lang = (await this.getForeignObjectAsync('system.config'))?.common?.language;
+            } catch {
+                // English then
+            }
+        }
+        const language = reportLanguage(lang);
+        try {
+            const report = await this.widgetReport();
+            this.sendTo(
+                msg.from,
+                msg.command,
+                options.format === 'json' ? widgetReportJson(report, language) : renderWidgetReport(report, language),
+                msg.callback,
+            );
+        } catch (e) {
+            const error = (e as Error).message || String(e);
+            this.log.warn(`Cannot collect the widget sets: ${error}`);
+            this.sendTo(
+                msg.from,
+                msg.command,
+                options.format === 'json'
+                    ? { error }
+                    : `<span style="color:#e53935">${error.replace(/[&<>"']/g, char => `&#${char.charCodeAt(0)};`)}</span>`,
+                msg.callback,
+            );
+        }
+    }
+
+    /**
+     * The problems of the widget sets for the system health of admin, as the tab "Widgets" shows them. While the
+     * widget sets are read, and if the check takes too long or fails, the findings of the last complete check are
+     * given: a set half copied is no finding.
+     */
+    async widgetSetFindings(): Promise<WidgetHealthFinding[]> {
+        if (this.synchronizing) {
+            return this.lastHealth || [];
+        }
+        const check = this.widgetReport().then(report => {
+            const findings = widgetHealthFindings(report, this.namespace);
+            if (!report.building) {
+                this.lastHealth = findings;
+            }
+            return findings;
+        });
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        const late = new Promise<null>(resolve => (timer = setTimeout(() => resolve(null), HEALTH_ANSWER_TIME)));
+        try {
+            return (await Promise.race([check, late])) || this.lastHealth || [];
+        } catch (e) {
+            const error = (e as Error).message || String(e);
+            this.log.warn(`Cannot check the widget sets for the system health: ${error}`);
+            return this.lastHealth || [];
+        } finally {
+            clearTimeout(timer);
+            // a check that came too late still fills lastHealth; its error was told already, or nobody waits
+            check.catch(() => {});
+        }
+    }
+
+    /** Which widget sets the last build found, of which type, and what is wrong with them */
+    async widgetReport(): Promise<WidgetReport> {
+        const res = await this.getObjectViewAsync('system', 'instance', {});
+        return collectWidgetReport({
+            instances: res.rows.map(item => item.value),
+            ownHost: this.host || '',
+            canFetchRemote: !!this.getFetchAdapterDir(),
+            enabledList: this.enabledList,
+            htmlSets: this.widgetsHtmlSets,
+            wwwDir,
+            remoteDir: this.remoteWidgetsDir(),
+            building: this.synchronizing,
+            version: ioPack.common.version,
+            // an error of the file storage is not reported as a missing file
+            storageExists: file => this.fileExistsAsync('vis-2', file).catch(() => true),
+            readAdminFile: async (adapter, file) => {
+                try {
+                    const { file: data } = await this.readFileAsync(`${adapter}.admin`, file);
+                    return data.toString();
+                } catch {
+                    return null;
+                }
+            },
+            adminFileExists: (adapter, file) => this.fileExistsAsync(`${adapter}.admin`, file).catch(() => true),
         });
     }
 
@@ -691,10 +805,15 @@ class VisAdapter extends Adapter {
         return typeof fetchAdapterDir === 'function' ? fetchAdapterDir.bind(this) : undefined;
     }
 
+    /** Where the copies of the widgets of other hosts are kept */
+    remoteWidgetsDir(): string {
+        return join(getAbsoluteInstanceDataDir(this), 'remote-widgets');
+    }
+
     /** The copies of the widgets of adapters on other hosts, in the data directory of this instance */
     getRemoteWidgets(): RemoteWidgetCache {
         this.remoteWidgets ||= new RemoteWidgetCache(
-            join(getAbsoluteInstanceDataDir(this), 'remote-widgets'),
+            this.remoteWidgetsDir(),
             this.host || '',
             this.getFetchAdapterDir(),
             async host => !!(await this.getForeignStateAsync(`system.host.${host}.alive`))?.val,
