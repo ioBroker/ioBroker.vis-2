@@ -4,8 +4,12 @@ import { IconPlayPause } from '@iobroker/gui-components';
 
 import {
     MusicNoteOutlined as MediaIcon,
+    Repeat as RepeatIcon,
+    RepeatOne as RepeatOneIcon,
+    Shuffle as ShuffleIcon,
     SkipNext as NextIcon,
     SkipPrevious as PreviousIcon,
+    Stop as StopIcon,
     VolumeOff as MutedIcon,
     VolumeUp as VolumeIcon,
 } from '@mui/icons-material';
@@ -17,11 +21,13 @@ import { asNumber, asText } from '../Base/controls/stateValue';
 import { defineDeviceWidget, type DeviceContext, type StandardRxData } from '../Base/defineDeviceWidget';
 import { limitsOf } from '../Base/limits';
 import { withAlpha } from '../Base/controls/colorUtils';
+import { typedSize } from '../Base/widgetCss';
 
 interface MediaRxData extends StandardRxData {
     /** What is playing */
     oidTitle?: string;
     oidArtist?: string;
+    oidAlbum?: string;
     /** The picture of the album, as an address or as a `data:image/...` */
     oidCover?: string;
     /** The buttons; a player that has only `oid` is started and stopped with that one */
@@ -29,6 +35,11 @@ interface MediaRxData extends StandardRxData {
     oidPause?: string;
     oidNext?: string;
     oidPrev?: string;
+    oidStop?: string;
+    /** A boolean */
+    oidShuffle?: string;
+    /** 0 is off, 1 repeats the track, 2 the whole list */
+    oidRepeat?: string;
     /** How loud it is */
     oidVolume?: string;
     oidMute?: string;
@@ -37,6 +48,11 @@ interface MediaRxData extends StandardRxData {
     oidElapsed?: string;
     min?: number | string;
     max?: number | string;
+    /** Sizes in px; empty leaves them as the set has them */
+    mediaTitleSize?: number | string;
+    mediaArtistSize?: number | string;
+    mediaAlbumSize?: number | string;
+    mediaButtonSize?: number | string;
 }
 
 /** Whether the player is playing, out of whatever its state carries */
@@ -92,11 +108,15 @@ const mediaDevice = defineDeviceWidget<MediaRxData>({
             oid: 'STATE',
             oidTitle: 'TITLE',
             oidArtist: 'ARTIST',
+            oidAlbum: 'ALBUM',
             oidCover: 'COVER',
             oidPlay: 'PLAY',
             oidPause: 'PAUSE',
+            oidStop: 'STOP',
             oidPrev: 'PREV',
             oidNext: 'NEXT',
+            oidShuffle: 'SHUFFLE',
+            oidRepeat: 'REPEAT',
             oidVolume: 'VOLUME',
             oidMute: 'MUTE',
             oidElapsed: 'ELAPSED',
@@ -107,17 +127,33 @@ const mediaDevice = defineDeviceWidget<MediaRxData>({
         { name: 'oid', type: 'id', label: 'oid_media_state' },
         { name: 'oidTitle', type: 'id', label: 'oid_title' },
         { name: 'oidArtist', type: 'id', label: 'oid_artist' },
+        { name: 'oidAlbum', type: 'id', label: 'oid_album' },
         { name: 'oidCover', type: 'id', label: 'oid_cover' },
         { name: 'oidPlay', type: 'id', label: 'oid_play' },
         { name: 'oidPause', type: 'id', label: 'oid_pause_media' },
+        { name: 'oidStop', type: 'id', label: 'oid_stop' },
         { name: 'oidPrev', type: 'id', label: 'oid_previous' },
         { name: 'oidNext', type: 'id', label: 'oid_next' },
+        { name: 'oidShuffle', type: 'id', label: 'oid_shuffle' },
+        { name: 'oidRepeat', type: 'id', label: 'oid_repeat' },
         { name: 'oidVolume', type: 'id', label: 'oid_volume' },
         { name: 'oidMute', type: 'id', label: 'oid_mute' },
         { name: 'oidElapsed', type: 'id', label: 'oid_elapsed' },
         { name: 'oidDuration', type: 'id', label: 'oid_duration' },
         { name: 'min', type: 'number', label: 'min', hidden: '!data.oidVolume' },
         { name: 'max', type: 'number', label: 'max', hidden: '!data.oidVolume' },
+        // on a wall panel in full HD the sizes of a phone are small
+        { name: 'mediaTitleSize', type: 'number', label: 'media_title_size', min: 6, max: 200 },
+        { name: 'mediaArtistSize', type: 'number', label: 'media_artist_size', min: 6, max: 200 },
+        {
+            name: 'mediaAlbumSize',
+            type: 'number',
+            label: 'media_album_size',
+            min: 6,
+            max: 200,
+            hidden: '!data.oidAlbum',
+        },
+        { name: 'mediaButtonSize', type: 'number', label: 'media_button_size', min: 16, max: 200 },
     ],
     tile: { columns: 6, rows: 4, minColumns: 4, minRows: 3 },
     markerShape: 'icon',
@@ -129,8 +165,20 @@ const mediaDevice = defineDeviceWidget<MediaRxData>({
         const playing = isPlaying(context);
         const title = asText(context.valueOf('oidTitle'));
         const artist = asText(context.valueOf('oidArtist'));
+        const album = data.oidAlbum ? asText(context.valueOf('oidAlbum')) : '';
         const cover = asText(context.valueOf('oidCover'));
         const muted = data.oidMute ? !!context.valueOf('oidMute') : false;
+        const shuffle = data.oidShuffle ? !!context.valueOf('oidShuffle') : false;
+        const repeat = data.oidRepeat ? (asNumber(context.valueOf('oidRepeat')) ?? 0) : 0;
+
+        const titleSize = typedSize(data.mediaTitleSize);
+        const artistSize = typedSize(data.mediaArtistSize);
+        const albumSize = typedSize(data.mediaAlbumSize);
+        // the buttons as they were: 32 pixels with an icon of 18, the play button 40 with one of 24
+        const buttonSize = typedSize(data.mediaButtonSize) ?? 32;
+        const iconSize = Math.round(buttonSize * 0.5625);
+        const bigSize = Math.round(buttonSize * 1.25);
+        const bigIconSize = Math.round(buttonSize * 0.75);
 
         const volume = asNumber(context.valueOf('oidVolume'));
         const volumeLimits = limitsOf(context, 'oidVolume');
@@ -154,30 +202,45 @@ const mediaDevice = defineDeviceWidget<MediaRxData>({
             }
         };
 
-        const round = (icon: React.ReactNode, onClick: () => void, big?: boolean): React.JSX.Element => (
-            <button
-                type="button"
-                disabled={context.editMode}
-                onClick={onClick}
-                style={{
-                    width: big ? 40 : 32,
-                    height: big ? 40 : 32,
-                    flexShrink: 0,
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    borderRadius: '50%',
-                    border: `1px solid ${big ? accent : theme.palette.divider}`,
-                    background: big ? withAlpha(accent, 0.133) : 'transparent',
-                    transition: 'background 0.3s, border-color 0.3s, color 0.3s',
-                    color: big ? accent : theme.palette.text.secondary,
-                    cursor: context.editMode ? undefined : 'pointer',
-                    padding: 0,
-                }}
-            >
-                <span style={{ display: 'flex', width: big ? 24 : 18, height: big ? 24 : 18 }}>{icon}</span>
-            </button>
-        );
+        /** `big` is the play button; `lit` is a small one that is switched on, like shuffle */
+        const round = (icon: React.ReactNode, onClick: () => void, big?: boolean, lit?: boolean): React.JSX.Element => {
+            // a switch that is on says so also while the player is paused
+            const color = big ? accent : accents.blue;
+            return (
+                <button
+                    type="button"
+                    disabled={context.editMode}
+                    onClick={onClick}
+                    style={{
+                        width: big ? bigSize : buttonSize,
+                        height: big ? bigSize : buttonSize,
+                        flexShrink: 0,
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        borderRadius: '50%',
+                        border: `1px solid ${big || lit ? color : theme.palette.divider}`,
+                        background: big || lit ? withAlpha(color, 0.133) : 'transparent',
+                        transition: 'background 0.3s, border-color 0.3s, color 0.3s',
+                        color: big || lit ? color : theme.palette.text.secondary,
+                        cursor: context.editMode ? undefined : 'pointer',
+                        padding: 0,
+                    }}
+                >
+                    <span
+                        style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            width: big ? bigIconSize : iconSize,
+                            height: big ? bigIconSize : iconSize,
+                        }}
+                    >
+                        {icon}
+                    </span>
+                </button>
+            );
+        };
 
         /** An icon of MUI is 24 pixels by itself: in a smaller box it sticks out to the right and below (#757) */
         const fill: React.CSSProperties = { width: '100%', height: '100%' };
@@ -187,9 +250,35 @@ const mediaDevice = defineDeviceWidget<MediaRxData>({
             active: false,
             icon: <MediaIcon style={{ width: '100%', height: '100%' }} />,
             // the title is what the card is about; the artist rides under it
-            value: title || t('media_nothing'),
+            value: titleSize ? (
+                <span style={{ fontSize: titleSize }}>{title || t('media_nothing')}</span>
+            ) : (
+                title || t('media_nothing')
+            ),
             valueColor: title ? theme.palette.text.primary : theme.palette.text.disabled,
-            label: artist || undefined,
+            // and the album under the artist, a little quieter
+            label:
+                artist || album ? (
+                    <span style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+                        {artist ? (
+                            <span style={{ fontSize: artistSize, overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                                {artist}
+                            </span>
+                        ) : null}
+                        {album ? (
+                            <span
+                                style={{
+                                    fontSize: albumSize ?? '0.9em',
+                                    opacity: 0.8,
+                                    overflow: 'hidden',
+                                    textOverflow: 'ellipsis',
+                                }}
+                            >
+                                {album}
+                            </span>
+                        ) : null}
+                    </span>
+                ) : undefined,
             stateText: [title, artist].filter(part => part).join(' · ') || t('media_nothing'),
             body:
                 context.layout === 'default' && cover ? (
@@ -242,7 +331,24 @@ const mediaDevice = defineDeviceWidget<MediaRxData>({
                             </div>
                         ) : null}
 
-                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10 }}>
+                        {/* seven buttons do not fit on every card: what does not fit goes into a second row */}
+                        <div
+                            style={{
+                                display: 'flex',
+                                flexWrap: 'wrap',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                gap: 10,
+                            }}
+                        >
+                            {data.oidShuffle
+                                ? round(
+                                      <ShuffleIcon style={fill} />,
+                                      () => context.setValue(data.oidShuffle as string, !shuffle),
+                                      false,
+                                      shuffle,
+                                  )
+                                : null}
                             {data.oidPrev
                                 ? round(<PreviousIcon style={fill} />, () =>
                                       context.setValue(data.oidPrev as string, true),
@@ -251,13 +357,25 @@ const mediaDevice = defineDeviceWidget<MediaRxData>({
                             {round(
                                 <IconPlayPause
                                     running={playing}
-                                    fontSize={24}
+                                    style={fill}
                                 />,
                                 togglePlay,
                                 true,
                             )}
+                            {data.oidStop
+                                ? round(<StopIcon style={fill} />, () => context.setValue(data.oidStop as string, true))
+                                : null}
                             {data.oidNext
                                 ? round(<NextIcon style={fill} />, () => context.setValue(data.oidNext as string, true))
+                                : null}
+                            {data.oidRepeat
+                                ? round(
+                                      repeat === 1 ? <RepeatOneIcon style={fill} /> : <RepeatIcon style={fill} />,
+                                      // off, one track, all of them, and round again
+                                      () => context.setValue(data.oidRepeat as string, (repeat + 1) % 3),
+                                      false,
+                                      repeat === 1 || repeat === 2,
+                                  )
                                 : null}
                         </div>
 
@@ -266,8 +384,8 @@ const mediaDevice = defineDeviceWidget<MediaRxData>({
                                 <span
                                     style={{
                                         display: 'flex',
-                                        width: 18,
-                                        height: 18,
+                                        width: iconSize,
+                                        height: iconSize,
                                         flexShrink: 0,
                                         color: muted ? accents.red : theme.palette.text.secondary,
                                         cursor: data.oidMute && !context.editMode ? 'pointer' : undefined,
