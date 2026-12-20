@@ -238,6 +238,25 @@ export default defineConfig({
                 index: resolve(__dirname, 'index.html'),
                 edit: resolve(__dirname, 'edit.html'),
             },
+            output: {
+                codeSplitting: {
+                    groups: [
+                        {
+                            // `@iobroker/type-detector` has to stay in one chunk of its own. Its patterns read
+                            // `StateType.Number` while the module is evaluated, and when the bundler splits the
+                            // package, `StateType` ends up in a large shared chunk that imports `import()` users.
+                            // vite-plugin-top-level-await 1.6 wraps such a chunk in an asynchronous `__tla` block,
+                            // but does not make the chunks that import it wait for that block. The chunk holding
+                            // the patterns (the one of `DialogSelectID` since gui-components 10.5) then runs
+                            // before `StateType` is assigned, and the editor stays black with
+                            // "Cannot read properties of undefined (reading 'Number')".
+                            // A chunk of its own has no imports, is never wrapped and is evaluated at once.
+                            name: 'type-detector',
+                            test: /[\\/]node_modules[\\/]@iobroker[\\/]type-detector[\\/]/,
+                        },
+                    ],
+                },
+            },
         },
     },
 });
