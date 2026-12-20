@@ -106,6 +106,80 @@ describe('objectChange', () => {
     });
 });
 
+describe('buildHtmlPages', () => {
+    /** The adapter, with a reading of the instances that waits until the test lets it fail */
+    function createWaitingAdapter() {
+        const adapter = createAdapter();
+        adapter.ai = { stop: async () => {} };
+        const reads = [];
+        adapter.readAdapterList = () => new Promise((resolve, reject) => reads.push(reject));
+        return { adapter, reads };
+    }
+
+    it('ends a failed build, so that the next one runs', async () => {
+        const { adapter, reads } = createWaitingAdapter();
+
+        const first = adapter.buildHtmlPages(false);
+        reads[0](new Error('Connection is closed'));
+        await assert.rejects(first, /Connection is closed/);
+        assert.strictEqual(adapter.synchronizing, false);
+
+        const second = adapter.buildHtmlPages(false);
+        assert.strictEqual(reads.length, 2);
+        reads[1](new Error('again'));
+        await assert.rejects(second, /again/);
+    });
+
+    it('runs the build asked for during a failed one, and logs its error', async () => {
+        const { adapter, reads } = createWaitingAdapter();
+
+        const first = adapter.buildHtmlPages(false);
+        await adapter.buildHtmlPages(true);
+        assert.strictEqual(reads.length, 1);
+        reads[0](new Error('first'));
+        await assert.rejects(first, /first/);
+
+        await flush();
+        assert.strictEqual(reads.length, 2);
+        reads[1](new Error('second'));
+        await flush();
+        await flush();
+
+        assert.deepStrictEqual(adapter.errors, ['Cannot build the pages: second']);
+        assert.strictEqual(adapter.synchronizing, false);
+    });
+
+    it('lets the adapter stop when the stop closes the databases under the build', async () => {
+        const { adapter, reads } = createWaitingAdapter();
+
+        const build = adapter.buildHtmlPages(false);
+        let stopped = false;
+        adapter.options.unload(() => (stopped = true));
+        assert.strictEqual(stopped, false);
+        reads[0](new Error('DB closed'));
+        await build;
+        await flush();
+
+        assert.strictEqual(stopped, true);
+        assert.strictEqual(adapter.synchronizing, false);
+        assert.deepStrictEqual(adapter.errors, []);
+    });
+
+    it('reports no build that fails after the stop', async () => {
+        const { adapter, reads } = createWaitingAdapter();
+        let stopped = false;
+        adapter.options.unload(() => (stopped = true));
+        assert.strictEqual(stopped, true);
+
+        const build = adapter.buildHtmlPages(false);
+        reads[0](new Error('DB closed'));
+        await build;
+
+        assert.strictEqual(adapter.synchronizing, false);
+        assert.deepStrictEqual(adapter.errors, []);
+    });
+});
+
 describe('objectChange of a widget adapter for vis-1 only', () => {
     // a widget adapter as npm puts it next to vis-2 (POSSIBLE_WIDGET_SETS_LOCATIONS), whose set vis-2 leaves out
     const adapterDir = path.join(__dirname, '../node_modules/iobroker.vis-onlyv1');

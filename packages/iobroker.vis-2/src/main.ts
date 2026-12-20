@@ -159,6 +159,8 @@ class VisAdapter extends Adapter {
     /** The fingerprint of www/ at which a widget file was still missing in the file storage after the upload */
     private repairFailedFor: string | null = null;
     private stoppingPromise: null | (() => void) = null;
+    /** The controller asked the adapter to stop: it closes the databases under a running build */
+    private stopping = false;
     private isLicenseError = false;
     /** What is wrong with the license of vis-2 since the start; null if it is valid or was not checked yet */
     private licenseProblem: LicenseProblem | null = null;
@@ -202,6 +204,7 @@ class VisAdapter extends Adapter {
             name: 'vis-2',
             message: obj => this.processMessage(obj),
             unload: callback => {
+                this.stopping = true;
                 void this.ai.stop();
                 if (this.synchronizing) {
                     void new Promise<void>((resolve): void => {
@@ -838,6 +841,12 @@ class VisAdapter extends Adapter {
         );
     }
 
+    /**
+     * Copy the widget sets, write config.js and widgets.html and upload what changed. One build at a time: a call
+     * during a build runs once after it. A build that fails ends like one that runs through, else every later build
+     * would wait for it and the stop of the adapter too; its error goes to the caller, except during a stop, which
+     * closes the databases under it.
+     */
     async buildHtmlPages(forceBuild: boolean): Promise<void> {
         if (this.synchronizing) {
             this.synchronizingQueued = { forceBuild };
@@ -845,6 +854,30 @@ class VisAdapter extends Adapter {
         }
 
         this.synchronizing = true;
+        try {
+            await this.buildPages(forceBuild);
+        } catch (e) {
+            if (!this.stopping) {
+                throw e;
+            }
+        } finally {
+            this.synchronizing = false;
+            if (typeof this.stoppingPromise === 'function') {
+                this.stoppingPromise();
+                this.stoppingPromise = null;
+            } else if (this.synchronizingQueued && !this.visConfig.forceBuild && !this.stopping) {
+                const queued = this.synchronizingQueued.forceBuild;
+                this.synchronizingQueued = null;
+                setImmediate(() =>
+                    this.buildHtmlPages(queued).catch(e =>
+                        this.log.error(`Cannot build the pages: ${(e as Error).message || String(e)}`),
+                    ),
+                );
+            }
+        }
+    }
+
+    private async buildPages(forceBuild: boolean): Promise<void> {
         const enabledList = await this.readAdapterList();
         this.enabledList = enabledList;
 
@@ -935,13 +968,8 @@ class VisAdapter extends Adapter {
                 this.missingAfterUpload = null;
             }
 
-            // terminate promise
+            // the adapter stops: buildHtmlPages lets it go on
             if (this.stoppingPromise) {
-                if (typeof this.stoppingPromise === 'function') {
-                    this.stoppingPromise();
-                    this.stoppingPromise = null;
-                }
-                this.synchronizing = false;
                 return;
             }
 
@@ -973,15 +1001,6 @@ class VisAdapter extends Adapter {
             if (state?.val == null) {
                 await this.setState('info.uploaded', Date.now(), true);
             }
-        }
-        this.synchronizing = false;
-        if (typeof this.stoppingPromise === 'function') {
-            this.stoppingPromise();
-            this.stoppingPromise = null;
-        } else if (this.synchronizingQueued && !this.visConfig.forceBuild) {
-            const forceBuild = this.synchronizingQueued.forceBuild;
-            this.synchronizingQueued = null;
-            setImmediate(() => void this.buildHtmlPages(forceBuild));
         }
     }
 
