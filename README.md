@@ -436,7 +436,7 @@ IOB_URL=http://192.168.178.45:8082 npm run start  # an ioBroker on another machi
 -->
 ## Changelog
 ### **WORK IN PROGRESS**
-* (@GermanBluefox) The dialog to select an ID offers the views "Rooms" (room, then function) and "Functions" (function, then room) with the devices of type-detector, their types, the roles of their states and which of them are required; when only devices or channels can be selected, it shows their connection and error icons (gui-components 10.7.0)
+* (@GermanBluefox) The dialog to select an ID offers the views "Rooms" (room, then function) and "Functions" (function, then room) with the devices of type-detector, their types, the names and roles of their states and which of them are required; when only devices or channels can be selected, it shows their connection and error icons (gui-components 10.8.0)
 * (@GermanBluefox) The devices and states in the dialog to select an ID show their icons instead of the first letter of their type
 * (@GermanBluefox) Fixed pasting of widgets/groups with Ctrl+V into another view (#775)
 * (GermanBluefox) Player: optional stop, shuffle, repeat (off, one track, all) and album; adjustable sizes of title, artist, album and buttons; icons centred in their buttons (#757)
