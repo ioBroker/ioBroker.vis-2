@@ -200,7 +200,11 @@ describe('widget report', () => {
     after(() => fs.rmSync(system.root, { recursive: true, force: true }));
 
     it('reads the templates of a vis-1 set, also with a > in a value', () => {
-        assert.deepStrictEqual(readVis1Templates(TEMPLATE('tplA', 'Lamp') + TEMPLATE('tplB', '')), ['Lamp', 'tplB']);
+        const preview = '<div class="a"><img src="x.png"></div>';
+        assert.deepStrictEqual(readVis1Templates(TEMPLATE('tplA', 'Lamp') + TEMPLATE('tplB', '')), [
+            { name: 'Lamp', preview },
+            { name: 'tplB', preview },
+        ]);
         assert.deepStrictEqual(readVis1Templates('<script type="text/javascript" id="x"></script>'), []);
     });
 

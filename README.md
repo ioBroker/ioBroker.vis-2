@@ -353,6 +353,9 @@ widgets, and what is wrong with it. The types:
 - `react`: React widgets of adapters, loaded by module federation (`common.visWidgets`)
 - `web components`: custom elements of adapters, described by a manifest (`common.webComponents`)
 
+The table shows the icon of the adapter and the previews of the widgets; a click on the number of widgets opens all of
+them with their names. A widget without a picture is one whose set brings none, or gives it only while it runs.
+
 Only what can be seen without a browser is checked. A set that fails while it is loaded is named by the editor when it
 opens. The errors and warnings also go to the system health of admin, see below.
 
@@ -438,6 +441,7 @@ IOB_URL=http://192.168.178.45:8082 npm run start  # an ioBroker on another machi
 ### **WORK IN PROGRESS**
 * (@GermanBluefox) The dialog to select an ID offers the views "Rooms" (room, then function) and "Functions" (function, then room) with the devices of type-detector, their types, the names and roles of their states and which of them are required; when only devices or channels can be selected, it shows their connection and error icons (gui-components 10.8.0)
 * (@GermanBluefox) The devices and states in the dialog to select an ID show their icons instead of the first letter of their type
+* (@GermanBluefox) The tab "Widgets" of the instance settings shows the icons of the adapters and the previews of the widgets
 * (@GermanBluefox) A failed build of the widget pages no longer blocks every later build and the stop of the adapter; a stop during the build no longer logs "Unhandled promise rejection: DB closed"
 * (@GermanBluefox) Fixed pasting of widgets/groups with Ctrl+V into another view (#775)
 * (GermanBluefox) Player: optional stop, shuffle, repeat (off, one track, all) and album; adjustable sizes of title, artist, album and buttons; icons centred in their buttons (#757)

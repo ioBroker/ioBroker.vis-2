@@ -431,7 +431,8 @@ class VisAdapter extends Adapter {
         }
         const language = reportLanguage(lang);
         try {
-            const report = await this.widgetReport();
+            // the icons are addresses in admin: of use in the table only
+            const report = await this.widgetReport(options.format !== 'json');
             this.sendTo(
                 msg.from,
                 msg.command,
@@ -483,8 +484,12 @@ class VisAdapter extends Adapter {
         }
     }
 
-    /** Which widget sets the last build found, of which type, and what is wrong with them */
-    async widgetReport(): Promise<WidgetReport> {
+    /**
+     * Which widget sets the last build found, of which type, and what is wrong with them
+     *
+     * @param icons - look for the icons of the adapters and the previews of the widgets too
+     */
+    async widgetReport(icons = false): Promise<WidgetReport> {
         const res = await this.getObjectViewAsync('system', 'instance', {});
         return collectWidgetReport({
             instances: res.rows.map(item => item.value),
@@ -507,6 +512,7 @@ class VisAdapter extends Adapter {
                 }
             },
             adminFileExists: (adapter, file) => this.fileExistsAsync(`${adapter}.admin`, file).catch(() => true),
+            icons,
         });
     }
 

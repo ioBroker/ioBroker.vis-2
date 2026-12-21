@@ -174,6 +174,8 @@ Widget IDs are template-literal types: `SingleWidgetId` = `` `w${string}` ``, `G
   is wrong with them: the tab "Widgets" of the instance settings (message `widgetSets`, a `textSendTo` that admin shows
   as HTML, so everything of other adapters is escaped) and the widget-set findings that `getHealth` adds to those of
   `lib/health.ts` (`REPORTED_BY_HEALTH` keeps them from reporting a problem twice).
+- `lib/widgetIcons.ts` — the pictures of that tab, as addresses in admin (`adapter/<adapter>/...`, `files/vis-2/...`).
+  The preview of a React widget is read out of its built file (`visPrev`), which the federation manifest names.
 
 ### Generated files — never edit by hand
 

@@ -18,6 +18,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join, normalize, posix } from 'node:path';
 import { BUILT_IN_HTML_SETS } from './install';
 import { REMOTE_MARKER_FILE, bringsWidgets, type WidgetSetSource } from './remoteWidgets';
+import { adminImageUrl, previewImageUrl, readReactPreviews, type FederationExpose } from './widgetIcons';
 import { REPORT_LANGUAGES, REPORT_WORDS, type ReportLanguage, type ReportWord } from './widgetReportWords';
 
 export type WidgetSetKind = 'vis-1' | 'vis-2' | 'react' | 'web-components';
@@ -67,6 +68,10 @@ export interface WidgetSetEntry {
     version: string;
     /** The widgets as far as they are known without a browser; undefined if they are not */
     widgets?: string[];
+    /** With `icons` only: the address of the icon of the adapter in admin, empty if it has none */
+    adapterIcon?: string;
+    /** With `icons` only: the addresses of the previews of `widgets` in admin, in their order; empty where none is */
+    widgetIcons?: string[];
     /** Of a React set: the React it was built with, as its federation manifest says */
     react?: string;
     problems: WidgetSetProblem[];
@@ -106,6 +111,8 @@ export interface WidgetReportSource {
     readAdminFile: (adapter: string, file: string) => Promise<string | null>;
     /** Whether a file is in the admin folder of an adapter in the file storage */
     adminFileExists: (adapter: string, file: string) => Promise<boolean>;
+    /** Look for the icons of the adapters and the previews of the widgets too: only the table shows them */
+    icons?: boolean;
 }
 
 /**
@@ -128,6 +135,7 @@ const LEVEL_ORDER: (ProblemLevel | 'ok')[] = ['error', 'warning', 'info', 'ok'];
 
 interface FederationManifest {
     shared?: { name: string; version?: string }[];
+    exposes?: FederationExpose[];
 }
 
 type VisWidgetCollection = ioBroker.VisWidget & { ignoreInVersions?: number[] };
@@ -152,13 +160,13 @@ function adapterOf(id: string): string {
 }
 
 /**
- * The name of a can.js template and its title, of all `<script type="text/ejs">` of a vis-1 set. A value may hold
+ * The names and previews (HTML) of the widgets of a vis-1 set: of all its `<script type="text/ejs">`. A value may hold
  * `>` (the preview is HTML), so the attributes are read with their quotes.
  *
  * @param html - content of the HTML file of the set
  */
-export function readVis1Templates(html: string): string[] {
-    const names: string[] = [];
+export function readVis1Templates(html: string): { name: string; preview: string }[] {
+    const widgets: { name: string; preview: string }[] = [];
     const tags = html.matchAll(/<script\b((?:[^>"']|"[^"]*"|'[^']*')*)>/gi);
     for (const [, attributes] of tags) {
         const values: Record<string, string> = {};
@@ -166,10 +174,10 @@ export function readVis1Templates(html: string): string[] {
             values[name.toLowerCase()] = double ?? single;
         }
         if (values.type?.toLowerCase() === 'text/ejs' && values.id) {
-            names.push(values['data-vis-name'] || values.id);
+            widgets.push({ name: values['data-vis-name'] || values.id, preview: values['data-vis-prev'] || '' });
         }
     }
-    return names;
+    return widgets;
 }
 
 /**
@@ -352,10 +360,15 @@ export async function collectWidgetReport(source: WidgetReportSource): Promise<W
         const file = `widgets/${name}.html`;
         const problems: WidgetSetProblem[] = [];
         let widgets: string[] | undefined;
+        let widgetIcons: string[] | undefined;
         if (!existsSync(join(source.wwwDir, file))) {
             problems.push({ level: 'error', code: 'fileMissing', args: [file] });
         } else {
-            widgets = readVis1Templates(readFileSync(join(source.wwwDir, file), 'utf8'));
+            const templates = readVis1Templates(readFileSync(join(source.wwwDir, file), 'utf8'));
+            widgets = templates.map(template => template.name);
+            if (source.icons) {
+                widgetIcons = templates.map(template => previewImageUrl(template.preview, source.wwwDir));
+            }
             if (!widgets.length) {
                 problems.push({ level: 'warning', code: 'noWidgets' });
             }
@@ -371,6 +384,7 @@ export async function collectWidgetReport(source: WidgetReportSource): Promise<W
             adapter: entry ? entry.name.replace(/^iobroker\./i, '') : '',
             version: entry?.pack?.common?.version || '',
             widgets,
+            widgetIcons,
             problems,
         });
     }
@@ -478,6 +492,11 @@ export async function collectWidgetReport(source: WidgetReportSource): Promise<W
             }
             const dir = join(source.wwwDir, posix.dirname(file));
             const manifest = readFederationManifest(dir);
+            if (source.icons && set.widgets && Array.isArray(manifest?.exposes)) {
+                set.widgetIcons = readReactPreviews(dir, manifest.exposes, set.widgets).map(preview =>
+                    previewImageUrl(preview, source.wwwDir),
+                );
+            }
             if (manifest?.shared?.length) {
                 const shared = manifest.shared.map(item => item.name);
                 set.react = manifest.shared.find(item => item.name === 'react')?.version;
@@ -522,6 +541,7 @@ export async function collectWidgetReport(source: WidgetReportSource): Promise<W
             adapter,
             version: list[0].common.version,
             widgets: [],
+            widgetIcons: source.icons ? [] : undefined,
             problems: [],
         };
         const ownTags: string[] = [];
@@ -548,6 +568,7 @@ export async function collectWidgetReport(source: WidgetReportSource): Promise<W
             if (!/\.json$/i.test(file)) {
                 // a module that exports its manifest (@iobroker/web-components before 0.3)
                 set.widgets!.push(posix.basename(file));
+                set.widgetIcons?.push('');
                 set.problems.push({ level: 'info', code: 'moduleManifest', args: [file] });
                 continue;
             }
@@ -578,6 +599,9 @@ export async function collectWidgetReport(source: WidgetReportSource): Promise<W
             }
             const name = englishText(manifest.name);
             set.widgets!.push(name ? `${name} <${manifest.tag}>` : `<${manifest.tag}>`);
+            set.widgetIcons?.push(
+                await adminImageUrl(adapter, manifest.icon, posix.dirname(file), source.adminFileExists),
+            );
             ownTags.push(manifest.tag);
             const tagAdapters = tags.get(manifest.tag) || [];
             tagAdapters.push(adapter);
@@ -603,6 +627,19 @@ export async function collectWidgetReport(source: WidgetReportSource): Promise<W
             }
         }
         sets.push(set);
+    }
+
+    if (source.icons) {
+        const icons = new Map<string, string>();
+        for (const obj of source.instances) {
+            const adapter = obj?.type === 'instance' ? adapterOf(obj._id) : '';
+            if (adapter && !icons.get(adapter) && sets.some(set => set.adapter === adapter)) {
+                icons.set(adapter, await adminImageUrl(adapter, obj!.common.icon, '', source.adminFileExists));
+            }
+        }
+        for (const set of sets) {
+            set.adapterIcon = icons.get(set.adapter) || '';
+        }
     }
 
     sets.sort(
@@ -835,7 +872,62 @@ const STYLE = `<style>
 .vis2-wr .vis2-wr-problem{margin:0 0 2px}
 .vis2-wr summary{cursor:pointer;white-space:nowrap}
 .vis2-wr .vis2-wr-list{font-size:12px;opacity:.85;max-width:420px;word-break:break-word}
+.vis2-wr img{object-fit:contain;vertical-align:middle}
+.vis2-wr .vis2-wr-icon{width:24px;height:24px;margin-right:8px}
+.vis2-wr .vis2-wr-thumb{width:24px;height:24px;margin-left:6px;border-radius:4px;background:rgba(128,128,128,.4)}
+.vis2-wr details[open] .vis2-wr-thumbs{display:none}
+.vis2-wr .vis2-wr-tiles{display:flex;flex-wrap:wrap;gap:8px;width:420px;max-width:100%;margin-top:6px}
+.vis2-wr .vis2-wr-tile{width:76px;font-size:11px;line-height:1.25;text-align:center;overflow-wrap:anywhere}
+.vis2-wr .vis2-wr-prev{display:block;box-sizing:border-box;width:76px;height:52px;padding:4px;margin-bottom:3px;border-radius:6px;background:rgba(128,128,128,.4)}
 </style>`;
+
+/** How many previews a row shows before the list of its widgets is opened */
+const MAX_THUMBS = 4;
+
+/**
+ * A picture of the table. It is loaded when it gets visible: those of a closed list are not loaded at all. The name
+ * stands beside it, so it has no text of its own, and one that cannot be loaded leaves no broken picture.
+ *
+ * @param url - the address in admin
+ * @param className - its style
+ */
+function image(url: string, className: string): string {
+    return `<img class="${className}" src="${escapeHtml(url)}" alt="" loading="lazy">`;
+}
+
+/**
+ * The widgets of a set: their number and first previews, and the list to open - with the previews as tiles, or the
+ * names only if there is no preview
+ *
+ * @param set - the set
+ */
+function renderWidgets(set: WidgetSetEntry): string {
+    if (!set.widgets?.length) {
+        return set.widgets ? '0' : '—';
+    }
+    const icons = (set.widgetIcons || []).filter(icon => icon);
+    if (!icons.length) {
+        return (
+            `<details><summary>${set.widgets.length}</summary>` +
+            `<div class="vis2-wr-list">${set.widgets.map(escapeHtml).join(', ')}</div></details>`
+        );
+    }
+    const thumbs = icons.slice(0, MAX_THUMBS).map(icon => image(icon, 'vis2-wr-thumb'));
+    if (icons.length > MAX_THUMBS) {
+        thumbs.push(' …');
+    }
+    const tiles = set.widgets.map((widget, index) => {
+        const icon = set.widgetIcons?.[index];
+        return (
+            `<div class="vis2-wr-tile">${icon ? image(icon, 'vis2-wr-prev') : '<span class="vis2-wr-prev"></span>'}` +
+            `${escapeHtml(widget)}</div>`
+        );
+    });
+    return (
+        `<details><summary>${set.widgets.length}<span class="vis2-wr-thumbs">${thumbs.join('')}</span></summary>` +
+        `<div class="vis2-wr-tiles">${tiles.join('')}</div></details>`
+    );
+}
 
 /**
  * The report as an HTML table, for `textSendTo` with `container: "html"` in the instance settings. Everything that
@@ -898,17 +990,10 @@ export function renderWidgetReport(report: WidgetReport, lang: ReportLanguage): 
                 set.react ? `<div class="vis2-wr-dim">React ${escapeHtml(set.react)}</div>` : ''
             }`;
         const adapter =
-            set.kind === 'vis-2'
+            (set.adapterIcon ? image(set.adapterIcon, 'vis2-wr-icon') : '') +
+            (set.kind === 'vis-2'
                 ? `vis-2 <span class="vis2-wr-dim">(${t('builtIn')})</span>`
-                : escapeHtml(set.adapter || '—');
-        let widgets = '—';
-        if (set.widgets?.length) {
-            widgets =
-                `<details><summary>${set.widgets.length}</summary>` +
-                `<div class="vis2-wr-list">${set.widgets.map(escapeHtml).join(', ')}</div></details>`;
-        } else if (set.widgets) {
-            widgets = '0';
-        }
+                : escapeHtml(set.adapter || '—'));
         const problems = set.problems.length
             ? set.problems
                   .map(
@@ -925,7 +1010,7 @@ export function renderWidgetReport(report: WidgetReport, lang: ReportLanguage): 
                 `<td>${kind}</td>` +
                 `<td>${adapter}</td>` +
                 `<td>${escapeHtml(set.version || '—')}</td>` +
-                `<td>${widgets}</td>` +
+                `<td>${renderWidgets(set)}</td>` +
                 `<td>${problems}</td>` +
                 '</tr>',
         );
