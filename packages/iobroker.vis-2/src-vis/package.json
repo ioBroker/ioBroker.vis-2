@@ -17,7 +17,7 @@
         "@emotion/react": "^11.14.0",
         "@emotion/styled": "^11.14.1",
         "@hello-pangea/dnd": "^18.0.1",
-        "@iobroker/gui-components": "^10.7.0",
+        "@iobroker/gui-components": "^10.8.0",
         "@iobroker/type-detector": "^6.3.0",
         "@iobroker/vis-2-widgets-testing": "^2.0.1",
         "@iobroker/web-components": "^0.8.0",
