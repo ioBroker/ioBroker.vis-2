@@ -438,7 +438,7 @@ IOB_URL=http://192.168.178.45:8082 npm run start  # an ioBroker on another machi
     ### **WORK IN PROGRESS**
 -->
 ## Changelog
-### **WORK IN PROGRESS**
+### 2.20.20 (2026-12-21)
 * (@GermanBluefox) The dialog to select an ID offers the views "Rooms" (room, then function) and "Functions" (function, then room) with the devices of type-detector, their types, the names and roles of their states and which of them are required; when only devices or channels can be selected, it shows their connection and error icons (gui-components 10.8.0)
 * (@GermanBluefox) The devices and states in the dialog to select an ID show their icons instead of the first letter of their type
 * (@GermanBluefox) The tab "Widgets" of the instance settings shows the icons of the adapters and the previews of the widgets
@@ -484,9 +484,6 @@ IOB_URL=http://192.168.178.45:8082 npm run start  # an ioBroker on another machi
 * (@GermanBluefox) Export and import of a project report it when the server did not answer in time or the connection was lost. The web adapter 10 gave up on every request after 30 seconds and answered `timeout`, which vis-2 took for a success: the export of a large project stopped without a file and without a message. The web adapter 10.0.2 (`@iobroker/ws-server` 4.6.0) waits as long as the host is still packing, up to 10 minutes. The export is downloaded as a file instead of a `data:` address of the whole ZIP as text (#760)
 * (@GermanBluefox) The export of a project has the option "without images": the editor packs the other files itself, so the file stays small however many pictures the project has, e.g. to attach it to an issue. It can be combined with "anonymize". Imported into the same system, the project keeps the pictures it has
 * (@GermanBluefox) The anonymized export contains `vis-views.json` again when the project shows a picture from another folder (e.g. `/icons-mfd-svg/...`). The anonymizing threw there, so js-controller left the file out
-
-### 2.20.15 (2026-12-01)
-* (@GermanBluefox) The version 2.20.14 was not published, because its tests could not install the new js-controller 8 with the old test tools; its changes come with this version (#752)
 
 ## License
  Copyright (c) 2021-2026 Denis Haev, https://github.com/GermanBluefox <dogafox@gmail.com>,
