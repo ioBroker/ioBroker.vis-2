@@ -254,6 +254,22 @@ export default defineConfig({
                             name: 'type-detector',
                             test: /[\\/]node_modules[\\/]@iobroker[\\/]type-detector[\\/]/,
                         },
+                        {
+                            // The same trap: the tables with the icons of the device types, of the states and of the
+                            // object types (`DialogSelectID`, `ObjectBrowser`, the icon selector) are filled while
+                            // their modules are evaluated. With the icons in the large shared chunk, the tables kept
+                            // `undefined`, and a light was shown as the letter "L".
+                            // These chunks have no `import()`, so they are never wrapped.
+                            name: 'react-icons',
+                            test: /[\\/]node_modules[\\/]react-icons[\\/]/,
+                        },
+                        {
+                            // Only the icons, without what they import: with it, the chunk takes `createSvgIcon` and the
+                            // system of MUI too, runs before the shared React is ready, and the editor stays black.
+                            name: 'mui-icons',
+                            test: /[\\/]node_modules[\\/]@mui[\\/]icons-material[\\/]/,
+                            includeDependenciesRecursively: false,
+                        },
                     ],
                 },
             },
