@@ -95,6 +95,12 @@ function createSystem() {
     const empty = { path: path.join(root, 'adapters', 'iobroker.empty'), name: 'iobroker.empty' };
     const far = { path: path.join(remoteDir, 'iobroker.farset'), name: 'iobroker.farset' };
     write(path.join(far.path, 'remote.json'), { host: 'far-host', version: '1.0.0' });
+    // vis-google-fonts brings only fonts, no widgets
+    write(
+        path.join(www, 'widgets', 'google-fonts.html'),
+        '<style>\n@font-face {\n\tfont-family: Alegreya-Black;\n\tsrc: url(widgets/google-fonts/fonts/A.ttf);\n}\n</style>\n',
+    );
+    const fonts = { path: path.join(root, 'adapters', 'iobroker.vis-google-fonts'), name: 'iobroker.vis-google-fonts' };
 
     // react: one fine, one for React 18, one without manifest, one in developer mode, two with the same name
     write(path.join(www, 'widgets', 'material', 'customWidgets.js'), '');
@@ -162,11 +168,11 @@ function createSystem() {
             instances,
             ownHost: 'vis-host',
             canFetchRemote: true,
-            enabledList: [hq, empty, far].map(entry => ({
+            enabledList: [hq, empty, far, fonts].map(entry => ({
                 ...entry,
                 pack: { common: { version: entry === far ? '1.1.0' : '1.0.0' } },
             })),
-            htmlSets: ['basic', 'hqwidgets', 'empty', 'farset'],
+            htmlSets: ['basic', 'hqwidgets', 'empty', 'farset', 'google-fonts'],
             wwwDir: www,
             remoteDir,
             building: false,
@@ -235,6 +241,13 @@ describe('widget report', () => {
         assert.deepStrictEqual(find(report, 'vis-1', 'lost').problems, [
             { level: 'warning', code: 'remoteUnavailable', args: ['off-host'] },
         ]);
+    });
+
+    it('does not miss widgets in google-fonts, which brings only fonts', () => {
+        const fonts = find(report, 'vis-1', 'google-fonts');
+        assert.strictEqual(fonts.adapter, 'vis-google-fonts');
+        assert.deepStrictEqual(fonts.widgets, []);
+        assert.deepStrictEqual(fonts.problems, []);
     });
 
     it('checks the React sets', () => {

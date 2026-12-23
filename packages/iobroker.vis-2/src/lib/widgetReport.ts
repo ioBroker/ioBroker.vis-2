@@ -121,6 +121,9 @@ export interface WidgetReportSource {
  */
 export const BUILT_IN_SETS = ['basic', 'jqui', 'swipe', 'relative', 'absolute'];
 
+/** The vis-1 sets that bring only fonts or styles and no widgets: `vis-google-fonts`. Having no widgets is no problem */
+const NO_WIDGETS_SETS = ['google-fonts'];
+
 /** The React of vis-2 if its own federation manifest cannot be read */
 const DEFAULT_REACT = '19';
 
@@ -369,7 +372,7 @@ export async function collectWidgetReport(source: WidgetReportSource): Promise<W
             if (source.icons) {
                 widgetIcons = templates.map(template => previewImageUrl(template.preview, source.wwwDir));
             }
-            if (!widgets.length) {
+            if (!widgets.length && !NO_WIDGETS_SETS.includes(name)) {
                 problems.push({ level: 'warning', code: 'noWidgets' });
             }
             // the upload comes at the end of reading the sets: until then a file is missing there for a reason

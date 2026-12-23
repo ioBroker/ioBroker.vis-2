@@ -438,6 +438,9 @@ IOB_URL=http://192.168.178.45:8082 npm run start  # an ioBroker on another machi
     ### **WORK IN PROGRESS**
 -->
 ## Changelog
+### **WORK IN PROGRESS**
+* (@GermanBluefox) The set `google-fonts`, which brings only fonts, is no longer reported as "No widgets found"
+
 ### 2.20.20 (2026-12-21)
 * (@GermanBluefox) The dialog to select an ID offers the views "Rooms" (room, then function) and "Functions" (function, then room) with the devices of type-detector, their types, the names and roles of their states and which of them are required; when only devices or channels can be selected, it shows their connection and error icons (gui-components 10.8.0)
 * (@GermanBluefox) The devices and states in the dialog to select an ID show their icons instead of the first letter of their type
