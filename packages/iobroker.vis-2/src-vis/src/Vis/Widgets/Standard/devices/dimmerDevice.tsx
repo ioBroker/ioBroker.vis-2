@@ -165,7 +165,9 @@ const dimmerDevice = defineDeviceWidget<DimmerRxData>({
             }
 
             const shouldBeOn = value > 0;
-            if (data.oidSwitch && shouldBeOn !== on) {
+            // always, not only where it differs from what is shown: what is shown is already this preview
+            // after the first step of a gesture, and one left holding would never give way to the state again
+            if (data.oidSwitch) {
                 context.preview('oidSwitch', shouldBeOn, holding);
             }
 
@@ -173,7 +175,9 @@ const dimmerDevice = defineDeviceWidget<DimmerRxData>({
                 if (data.oid) {
                     context.setValue(data.oid, raw);
                 }
-                if (data.oidSwitch && shouldBeOn !== on) {
+                // compared with the state itself, as the preview says it is on already
+                const stored = data.oidSwitch ? context.values[`${data.oidSwitch}.val`] : undefined;
+                if (data.oidSwitch && shouldBeOn !== (!!stored && stored !== 'false')) {
                     context.setValue(data.oidSwitch, shouldBeOn);
                 }
             }
