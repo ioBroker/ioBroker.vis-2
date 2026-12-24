@@ -111,7 +111,15 @@ declare class VisRxWidget<
                 rxData: TRxData;
             }
     > | null;
-    applyBinding(stateId: string, newState: typeof this.state): void;
+    /**
+     * Calculate the attributes that have a binding with the given state
+     *
+     * @param stateId ID of the state
+     * @param newState the state of the widget that gets the calculated values
+     * @param evaluated the attributes calculated in this run already. An attribute is registered once per binding
+     * and state in it, but `formatBinding` always calculates the whole text, so once is enough
+     */
+    applyBinding(stateId: string, newState: typeof this.state, evaluated?: Set<string>): void;
     componentDidMount(): void;
     onRxDataChanged(_prevRxData: typeof this.state.rxData): void;
     onRxStyleChanged(_prevRxStyle: typeof this.state.rxStyle): void;
