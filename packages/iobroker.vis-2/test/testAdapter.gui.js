@@ -700,6 +700,292 @@ describe('vis', () => {
         await new Promise(resolve => setTimeout(resolve, 2_000));
     });
 
+    // The elements of an SVG picture show the values of states (#785). Only a browser knows where a part of a picture
+    // ends up, so the two pictures are measured here; the rest is in svgPicture.test.ts.
+    it('Check an SVG picture with states', async function () {
+        this.timeout(90_000);
+
+        const bindings = [
+            { element: 'water', property: 'level', oid: 'local_svg_level#' },
+            { element: 'level', property: 'text', oid: 'local_svg_level#', unit: '%', decimals: 1 },
+            { element: 'wind-arrow', property: 'rotation', oid: 'local_svg_wind#' },
+            {
+                element: 'pump-body',
+                property: 'fill',
+                oid: 'local_svg_pump#',
+                color_min: '#010203',
+                color_max: '#040506',
+            },
+            // a state of ioBroker, the others live in the browser only
+            {
+                element: 'compass-ring',
+                property: 'stroke',
+                oid: 'system.adapter.vis-2.0.alive',
+                color_min: '#010203',
+                color_max: '#040506',
+            },
+        ];
+        const addPicture = (number, left) => {
+            const data = { src: 'widgets/basic/img/SvgBindingDemo.svg', count: bindings.length };
+            bindings.forEach((binding, i) =>
+                Object.entries(binding).forEach(
+                    ([attr, value]) =>
+                        (data[`${attr}${i + 1}`] = typeof value === 'string' ? value.replace(/#$/, `_${number}`) : value),
+                ),
+            );
+            return gPage.evaluate(
+                (_data, _left) =>
+                    window.visAddWidget('tplSvgBinding', 0, 0, _data, {
+                        position: 'absolute',
+                        left: `${_left}px`,
+                        top: '20px',
+                        width: '300px',
+                        height: '200px',
+                    }),
+                data,
+                left,
+            );
+        };
+        const setValues = async (number, level, wind, pump, page = gPage) => {
+            await page.evaluate(
+                (_number, _level, _wind, _pump) => {
+                    window.vis.setValue(`local_svg_level_${_number}`, _level);
+                    window.vis.setValue(`local_svg_wind_${_number}`, _wind);
+                    window.vis.setValue(`local_svg_pump_${_number}`, _pump);
+                },
+                number,
+                level,
+                wind,
+                pump,
+            );
+            await new Promise(resolve => setTimeout(resolve, 1_000));
+        };
+        // the picture is 300 x 200, as the widget, so its units are the pixels of the widget
+        const measure = (wid, page = gPage) =>
+            page.evaluate(id => {
+                const root = document.querySelector(`#${id} svg`);
+                const frame = root.getBoundingClientRect();
+                const boxOf = el => {
+                    const box = el.getBoundingClientRect();
+                    return {
+                        x: Math.round(((box.left + box.width / 2 - frame.left) / frame.width) * 300),
+                        y: Math.round(((box.top + box.height / 2 - frame.top) / frame.height) * 200),
+                        width: Math.round((box.width / frame.width) * 300),
+                        height: Math.round((box.height / frame.height) * 200),
+                    };
+                };
+                const byTitle = title =>
+                    [...root.querySelectorAll('title')].find(el => el.textContent === title).parentElement;
+                const water = byTitle('Water');
+                const clip = getComputedStyle(water).clipPath.match(/#([^")]+)/)?.[1];
+                const surface = root.querySelector(`[id="${clip}"] rect`);
+                return {
+                    text: root.querySelector('text').textContent,
+                    surface: surface && Number(surface.getAttribute('y')),
+                    arrow: boxOf(byTitle('Wind arrow')),
+                    pump: getComputedStyle(root.querySelectorAll('circle')[0]).fill,
+                    ring: getComputedStyle(root.querySelectorAll('circle')[1]).stroke,
+                    opacity: getComputedStyle(water).opacity,
+                };
+            }, wid);
+
+        const first = await addPicture(1, 20);
+        const second = await addPicture(2, 340);
+        await gPage.waitForSelector(`#${first} svg text`, { timeout: 10_000 });
+        await gPage.waitForSelector(`#${second} svg text`, { timeout: 10_000 });
+
+        await setValues(1, 25, 0, false);
+        const upright = await measure(first);
+        // no value yet, and the first picture did not change it
+        const unknown = await measure(second);
+        await setValues(1, 25, 90, true);
+        await setValues(2, 80, 0, false);
+        await helper.screenshot(gPage, `70_${(Date.now() - start).toString().padStart(6, '0')}_svg_states`);
+        const turned = await measure(first);
+        const other = await measure(second);
+
+        // all IDs on the page, also those of the pictures, are there once
+        const doubleIds = await gPage.evaluate(() => {
+            const ids = [...document.querySelectorAll('.vis-widget svg [id]')].map(el => el.id);
+            return ids.filter((id, i) => ids.indexOf(id) !== i);
+        });
+
+        // the runtime, after the project is saved
+        await new Promise(resolve => setTimeout(resolve, 4_000));
+        const runtimePage = await gBrowser.newPage();
+        await runtimePage.goto(`http://127.0.0.1:18082/vis-2/index.html`, { waitUntil: 'domcontentloaded' });
+        await runtimePage.waitForSelector(`#${first} svg text`, { timeout: 20_000 });
+        await setValues(1, 25, 90, true, runtimePage);
+        await helper.screenshot(
+            runtimePage,
+            `71_${(Date.now() - start).toString().padStart(6, '0')}_svg_states_runtime`,
+        );
+        const runtime = await measure(first, runtimePage);
+        await runtimePage.close();
+        await gPage.bringToFront();
+
+        await helper.view.deleteWidget(gPage, first, 3_500);
+        await helper.view.deleteWidget(gPage, second, 3_500);
+
+        // with a point or a comma, as the system is set
+        assert.match(upright.text, /^25[.,]0\u00a0%$/);
+        // the water is drawn from 34 to 166: a quarter of it is below 133
+        assert.strictEqual(upright.surface, 133);
+        assert.strictEqual(upright.pump, 'rgb(1, 2, 3)');
+        assert.strictEqual(turned.pump, 'rgb(4, 5, 6)');
+        // turned by 90 degrees around its middle: the same middle, width and height exchanged
+        assert.deepStrictEqual(
+            turned.arrow,
+            { ...upright.arrow, width: upright.arrow.height, height: upright.arrow.width },
+            'the arrow does not turn around its middle',
+        );
+        assert.strictEqual(unknown.text, '–');
+        assert.strictEqual(unknown.opacity, '0.35');
+        assert.match(other.text, /^80[.,]0\u00a0%$/);
+        assert.ok(Math.abs(other.surface - 60.4) < 0.01, `the second tank is filled up to ${other.surface}`);
+        assert.strictEqual(other.pump, 'rgb(1, 2, 3)');
+        assert.strictEqual(other.opacity, '1');
+        assert.strictEqual(turned.ring, 'rgb(4, 5, 6)');
+        assert.deepStrictEqual(doubleIds, []);
+        assert.deepStrictEqual(runtime, turned);
+    });
+
+    it('Check that a manipulated SVG picture does nothing', async function () {
+        this.timeout(60_000);
+
+        const requests = [];
+        const onRequest = request => requests.push(request.url());
+        gPage.on('request', onRequest);
+        const wid = await gPage.evaluate(() => {
+            const attack = 'window.__svgAttack = (window.__svgAttack || 0) + 1';
+            const svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 10 10" onload="${attack}">
+                <script>${attack}</script>
+                <style>@import url(https://attack.invalid/a.css); body { display: none } rect { fill: url(https://attack.invalid/b.svg#c) }</style>
+                <image href="https://attack.invalid/c.png" onerror="${attack}" width="5" height="5"/>
+                <image href="data:image/png;base64,AAAA" onerror="${attack}" width="5" height="5"/>
+                <foreignObject width="5" height="5"><img xmlns="http://www.w3.org/1999/xhtml" src="x" onerror="${attack}"/></foreignObject>
+                <use xlink:href="https://attack.invalid/d.svg#e"/>
+                <animate attributeName="x" dur="1s" onbegin="${attack}"/>
+                <rect id="ok" width="10" height="10"/>
+            </svg>`;
+            return window.visAddWidget(
+                'tplSvgBinding',
+                0,
+                0,
+                { src: URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' })), count: 0 },
+                { position: 'absolute', left: '20px', top: '20px', width: '100px', height: '100px' },
+            );
+        });
+        await gPage.waitForSelector(`#${wid} svg rect`, { timeout: 10_000 });
+        await new Promise(resolve => setTimeout(resolve, 2_000));
+        const result = await gPage.evaluate(id => {
+            const root = document.querySelector(`#${id} svg`);
+            return {
+                attacks: window.__svgAttack || 0,
+                tags: [...new Set([...root.querySelectorAll('*')].map(el => el.tagName))].sort(),
+                body: getComputedStyle(document.body).display,
+            };
+        }, wid);
+        gPage.off('request', onRequest);
+        await helper.view.deleteWidget(gPage, wid, 3_500);
+
+        assert.strictEqual(result.attacks, 0, 'a script of the picture was run');
+        assert.deepStrictEqual(result.tags, ['image', 'rect', 'use']);
+        assert.notStrictEqual(result.body, 'none');
+        assert.deepStrictEqual(
+            requests.filter(url => url.includes('attack.invalid')),
+            [],
+        );
+    });
+
+    it('Check the dialog that binds the elements of an SVG picture', async function () {
+        this.timeout(90_000);
+
+        const wid = await gPage.evaluate(() =>
+            window.visAddWidget(
+                'tplSvgBinding',
+                0,
+                0,
+                {
+                    src: 'widgets/basic/img/SvgBindingDemo.svg',
+                    count: 1,
+                    element1: 'old-name',
+                    property1: 'fill',
+                    oid1: 'local_svg_dialog',
+                    color_min1: '#010203',
+                },
+                { position: 'absolute', left: '20px', top: '20px', width: '300px', height: '200px' },
+            ),
+        );
+        await gPage.waitForSelector(`#${wid} svg text`, { timeout: 10_000 });
+        const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+        // The attributes of the new widget are shown. A group renders its fields only after it was opened once, and
+        // its title is in the language of the system, so they are opened until the button is there.
+        await pause(1_500);
+        const openEditor = () =>
+            gPage.evaluate(async () => {
+                const find = () => {
+                    const button = document.querySelector('.svg-binding-edit');
+                    return button?.getClientRects().length ? button : null;
+                };
+                for (const group of document.querySelectorAll('.MuiAccordionSummary-root[aria-expanded=false]')) {
+                    if (find()) {
+                        break;
+                    }
+                    group.click();
+                    await new Promise(resolve => setTimeout(resolve, 500));
+                }
+                find()?.click();
+                return !!find();
+            });
+        assert.ok(await openEditor(), 'the attributes have no button to edit the bindings');
+        await gPage.waitForSelector('.svg-binding-picture svg', { timeout: 10_000 });
+        await pause(500);
+        const orphans = await gPage.$eval('.svg-binding-orphans', el => el.textContent);
+
+        // choose the element in the picture and bind it
+        const pump = await gPage.evaluate(() => {
+            const box = document.querySelectorAll('.svg-binding-picture svg circle')[0].getBoundingClientRect();
+            return { x: box.left + 6, y: box.top + box.height / 2 };
+        });
+        await gPage.mouse.click(pump.x, pump.y);
+        await gPage.waitForSelector('.svg-binding-add', { timeout: 5_000 });
+        const selected = await gPage.$eval('[role=treeitem][aria-selected=true]', el => el.dataset.key);
+        await gPage.click('.svg-binding-add');
+        await gPage.waitForSelector('.svg-binding input[type=text]', { timeout: 5_000 });
+        await gPage.focus('.svg-binding input[type=text]');
+        await gPage.keyboard.type('local_svg_pump');
+        await helper.screenshot(gPage, `72_${(Date.now() - start).toString().padStart(6, '0')}_svg_dialog`);
+
+        // the binding of the element that is gone gets another one
+        await gPage.focus('.svg-binding-orphans input');
+        await gPage.keyboard.type('pump-sign');
+        await gPage.waitForSelector('[role=option]', { timeout: 5_000 });
+        await gPage.click('[role=option]');
+        await pause(500);
+        const orphansLeft = await gPage.$('.svg-binding-orphans');
+
+        await gPage.click('.svg-binding-apply');
+        await pause(1_500);
+        const data = await gPage.evaluate(id => {
+            const views = window.vis.views;
+            const view = Object.keys(views).find(name => views[name].widgets?.[id]);
+            return views[view].widgets[id].data;
+        }, wid);
+        await helper.view.deleteWidget(gPage, wid, 3_500);
+
+        assert.ok(orphans.includes('old-name'), `the element that is gone is not named: ${orphans}`);
+        assert.strictEqual(selected, 'pump-body');
+        assert.strictEqual(orphansLeft, null);
+        assert.strictEqual(data.count, 2);
+        assert.strictEqual(data.element1, 'pump-sign');
+        assert.strictEqual(data.oid1, 'local_svg_dialog');
+        assert.strictEqual(data.color_min1, '#010203');
+        assert.strictEqual(data.element2, 'pump-body');
+        assert.strictEqual(data.oid2, 'local_svg_pump');
+    });
+
     after(async function () {
         this.timeout(5_000);
         await helper.stopBrowser();
