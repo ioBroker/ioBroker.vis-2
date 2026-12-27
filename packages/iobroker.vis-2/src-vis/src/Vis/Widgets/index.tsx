@@ -26,6 +26,7 @@ import BasicViewInWidget from './Basic/BasicViewInWidget';
 import BasicViewInWidget8 from './Basic/BasicViewInWidget8';
 import BasicGroup from './Basic/BasicGroup';
 import BasicSvgBool from './Basic/BasicSvgBool';
+import BasicSvgBinding from './Basic/BasicSvgBinding';
 import BasicSvgShape from './Basic/BasicSvgShape';
 import BasicScreenResolution from './Basic/BasicScreenResolution';
 import BasicSpeechToText from './Basic/BasicSpeechToText';
@@ -113,6 +114,7 @@ const WIDGETS = [
     BasicSvgBool,
     BasicRedNumber,
     BasicSvgShape,
+    BasicSvgBinding,
     BasicScreenResolution,
     BasicSpeechToText,
     BasicIFrame,
