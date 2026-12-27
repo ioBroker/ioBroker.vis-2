@@ -75,6 +75,16 @@ describe('a manipulated picture', () => {
         expect(html('<g id="a"><use href="#a"/></g>')).not.toContain('<use');
     });
 
+    it('does not stop the browser with CSS that is hard to read', () => {
+        const started = Date.now();
+        html(`<rect style="transform: scale()${'\tscale()'.repeat(200)}!"/>`);
+        html(`<rect style="transform: scale()${'\tscale()'.repeat(50_000)}!"/>`);
+        html(`<style><![CDATA[${'/*'.repeat(500_000)}]]></style>`);
+        html(`<rect style="fill: red${' '.repeat(100_000)}!"/>`);
+        expect(() => html(`<style>${'a{fill:red}'.repeat(5_001)}</style>`)).toThrow('too many styles');
+        expect(Date.now() - started).toBeLessThan(5_000);
+    });
+
     it('is refused if it is none, or too large', () => {
         expect(() => parseSvg('<html><body>404</body></html>')).toThrow('not an SVG');
         expect(() => parseSvg('')).toThrow('not an SVG');

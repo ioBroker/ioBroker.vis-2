@@ -16,6 +16,10 @@ const KEY_ATTR = 'data-vis-key';
 /** A picture for a page has some thousand elements; more would only make the browser slow */
 const MAX_ELEMENTS = 20_000;
 const MAX_LENGTH = 5_000_000;
+/** Every rule is looked up in the whole picture */
+const MAX_RULES = 5_000;
+/** A longer one is no drawing */
+const MAX_TRANSFORM_LENGTH = 2_000;
 
 /** What is drawn, and can be bound */
 const DRAWN_TAGS = [
@@ -252,6 +256,25 @@ function safeAttribute(tag: string, name: string, value: string): string | null 
     return isSafeValue(value) ? value : null;
 }
 
+/** Removes the comments of CSS. Not with a regular expression: thousands of `/*` without an end would take minutes */
+function withoutComments(css: string): string {
+    let result = '';
+    let pos = 0;
+    while (pos < css.length) {
+        const start = css.indexOf('/*', pos);
+        if (start === -1) {
+            return result + css.substring(pos);
+        }
+        result += css.substring(pos, start);
+        const end = css.indexOf('*/', start + 2);
+        if (end === -1) {
+            break;
+        }
+        pos = end + 2;
+    }
+    return result;
+}
+
 /** Splits CSS at a character that is neither in brackets nor in a text */
 function splitCss(css: string, separator: string): string[] {
     const parts: string[] = [];
@@ -280,11 +303,12 @@ function splitCss(css: string, separator: string): string[] {
 /** The declarations of a `style` attribute or of a rule that only draw */
 export function parseDeclarations(css: string): Declarations {
     const result: Declarations = [];
-    splitCss(css.replace(/\/\*[\s\S]*?\*\//g, ''), ';').forEach(declaration => {
+    splitCss(withoutComments(css), ';').forEach(declaration => {
         const colon = declaration.indexOf(':');
         const property = declaration.substring(0, colon).trim().toLowerCase();
         const value = declaration
             .substring(colon + 1)
+            .trim()
             .replace(/!\s*important\s*$/i, '')
             .trim();
         if (
@@ -305,7 +329,7 @@ export function parseDeclarations(css: string): Declarations {
 /** How much a selector weighs: IDs, then classes and attributes, then the names of elements */
 function specificity(selector: string): number {
     const ids = selector.match(/#[\w-]+/g)?.length || 0;
-    const classes = selector.match(/\.[\w-]+|\[[^\]]*\]|(?<!:):[\w-]+/g)?.length || 0;
+    const classes = selector.match(/\.[\w-]+|\[[^\]]*\]|::?[\w-]+/g)?.length || 0;
     const tags = selector.match(/(?:^|[\s>+~])[a-z][\w-]*/gi)?.length || 0;
     return ids * 1_000_000 + classes * 1_000 + tags;
 }
@@ -313,7 +337,7 @@ function specificity(selector: string): number {
 /** The rules of a `<style>`. What stands under a condition (`@media`) or is an animation is left out */
 export function parseStyleSheet(css: string): { selector: string; declarations: Declarations }[] {
     const rules: { selector: string; declarations: Declarations; weight: number }[] = [];
-    const text = css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/<!--|-->/g, '');
+    const text = withoutComments(css);
     let pos = 0;
     while (pos < text.length) {
         const open = text.indexOf('{', pos);
@@ -345,6 +369,9 @@ export function parseStyleSheet(css: string): { selector: string; declarations: 
         }
         pos = end;
     }
+    if (rules.length > MAX_RULES) {
+        throw new Error('too many styles');
+    }
     // the sort is stable, so of two rules of the same weight the later one wins
     return rules.sort((a, b) => a.weight - b.weight);
 }
@@ -354,11 +381,16 @@ function transformAttribute(css: string): string | null {
     if (css === 'none') {
         return '';
     }
+    if (css.length > MAX_TRANSFORM_LENGTH) {
+        return null;
+    }
     const plain = css
-        .replace(/translateX\(\s*([^),]+)\)/gi, 'translate($1, 0)')
-        .replace(/translateY\(\s*([^),]+)\)/gi, 'translate(0, $1)')
+        .replace(/translateX\(([^),]+)\)/gi, 'translate($1, 0)')
+        .replace(/translateY\(([^),]+)\)/gi, 'translate(0, $1)')
         .replace(/([\d.])(?:px|deg)\b/gi, '$1');
-    return /^(?:\s*(?:matrix|translate|scale|rotate|skewX|skewY)\([\d\s.,e+-]*\)[\s,]*)+$/.test(plain) ? plain : null;
+    // nothing but these functions
+    const rest = plain.replace(/(?:matrix|translate|scale|rotate|skewX|skewY)\([\d\s.,e+-]*\)/g, '');
+    return /[^\s,]/.test(rest) ? null : plain;
 }
 
 /** Writes the CSS of the picture to the elements it is for */

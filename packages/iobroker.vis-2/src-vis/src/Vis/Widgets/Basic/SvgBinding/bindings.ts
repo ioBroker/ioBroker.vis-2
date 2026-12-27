@@ -205,6 +205,7 @@ function parseColor(color: string): [number, number, number, number] | null {
 export function isColor(value: unknown): value is string {
     return (
         typeof value === 'string' &&
+        value.length < 100 &&
         (/^#([\da-f]{3}|[\da-f]{4}|[\da-f]{6}|[\da-f]{8})$/i.test(value) ||
             /^(rgb|hsl)a?\([\d\s.,%/+-]+(deg)?[\d\s.,%/+-]*\)$/i.test(value) ||
             // the names of colors, and none, transparent and currentColor
