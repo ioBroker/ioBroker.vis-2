@@ -83,7 +83,7 @@ export function getArrayIndex(value: any): number {
 class VisFormatUtils {
     private readonly vis: VisLegacy;
 
-    private readonly bindingsCache: Record<string, any>;
+    private readonly bindingsCache: Record<string, VisBinding[]>;
 
     private readonly getObject: VisFormatUtilsProps['getObject'];
 
@@ -429,22 +429,35 @@ class VisFormatUtils {
         return VisFormatUtils._put(s, realDateObj, result);
     }
 
-    extractBinding(format: string): VisBinding[] | null {
+    /**
+     * The bindings of a text as they are remembered, without a copy: only for reading. A widget calculates its
+     * bindings with every value that changes, and the copy was more expensive than the calculation.
+     */
+    private getBindings(format: string): VisBinding[] | null {
         if (!format) {
             return null;
         }
-        if (!this.vis.editMode && this.bindingsCache[format]) {
-            return deepClone(this.bindingsCache[format]);
+        if (this.vis.editMode) {
+            return extractBinding(format);
+        }
+
+        const cached = this.bindingsCache[format];
+        if (cached) {
+            return cached;
         }
 
         const result = extractBinding(format);
-
-        // cache bindings
-        if (result && this.bindingsCache && !this.vis.editMode) {
-            this.bindingsCache[format] = deepClone(result);
+        if (result) {
+            this.bindingsCache[format] = result;
         }
 
         return result;
+    }
+
+    extractBinding(format: string): VisBinding[] | null {
+        const bindings = this.getBindings(format);
+        // the caller may change what it gets
+        return bindings && deepClone(bindings);
     }
 
     /**
@@ -471,7 +484,7 @@ class VisFormatUtils {
         // the value of that attribute, widget.data still holds the placeholder
         const widgetOid: string = (widgetData?.oid as string) || widget?.data?.oid;
 
-        const oids = this.extractBinding(options.format);
+        const oids = this.getBindings(options.format);
 
         for (const oid of oids || []) {
             let value: any;

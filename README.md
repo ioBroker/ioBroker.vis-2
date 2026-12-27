@@ -438,6 +438,9 @@ IOB_URL=http://192.168.178.45:8082 npm run start  # an ioBroker on another machi
     ### **WORK IN PROGRESS**
 -->
 ## Changelog
+### **WORK IN PROGRESS**
+* (@typhosj) Views with many bindings respond faster, above all on wall tablets: the parsed binding is no longer copied for every calculation
+
 ### 2.20.21 (2026-12-23)
 * (@GermanBluefox) The set `google-fonts`, which brings only fonts, is no longer reported as "No widgets found"
 * (@GermanBluefox) Fixed dimmer widget switch state not updating after slider interaction (#778)
