@@ -438,6 +438,9 @@ IOB_URL=http://192.168.178.45:8082 npm run start  # an ioBroker on another machi
     ### **WORK IN PROGRESS**
 -->
 ## Changelog
+### **WORK IN PROGRESS**
+* (@typhosj) The runtime no longer downloads the code of the editor: the page preloaded it without ever using it
+
 ### 2.20.21 (2026-12-23)
 * (@GermanBluefox) The set `google-fonts`, which brings only fonts, is no longer reported as "No widgets found"
 * (@GermanBluefox) Fixed dimmer widget switch state not updating after slider interaction (#778)
