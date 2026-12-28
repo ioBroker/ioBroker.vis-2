@@ -469,6 +469,8 @@ IOB_URL=http://192.168.178.45:8082 npm run start  # an ioBroker on another machi
 ## Changelog
 ### **WORK IN PROGRESS**
 * (@GermanBluefox) New widget `SVG with states` (set `basic`): the elements of your own SVG picture show states as text, color, visibility, opacity, rotation or fill level. They are bound in a dialog, by a click in the picture (#785)
+* (@GermanBluefox) Security: SVG icons that adapters or users store in objects can no longer run scripts in the browser (gui-components 10.8.4)
+* (@GermanBluefox) Dragging the sliders of the color picker no longer crashes the page (gui-components 10.8.4)
 
 ### 2.20.21 (2026-12-23)
 * (@GermanBluefox) The set `google-fonts`, which brings only fonts, is no longer reported as "No widgets found"
