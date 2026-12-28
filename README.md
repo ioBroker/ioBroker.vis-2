@@ -467,6 +467,9 @@ IOB_URL=http://192.168.178.45:8082 npm run start  # an ioBroker on another machi
     ### **WORK IN PROGRESS**
 -->
 ## Changelog
+### **WORK IN PROGRESS**
+* (jkvarel) The dialog "Manage views" has a search field to filter the views by their name or folder
+
 ### 2.21.0 (2026-12-28)
 * (@GermanBluefox) New widget `SVG with states` (set `basic`): the elements of your own SVG picture show states as text, color, visibility, opacity, rotation or fill level. They are bound in a dialog, by a click in the picture (#785)
 * (@GermanBluefox) Security: SVG icons that adapters or users store in objects can no longer run scripts in the browser (gui-components 10.8.4)

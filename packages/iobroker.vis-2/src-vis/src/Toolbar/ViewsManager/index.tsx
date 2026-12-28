@@ -1,12 +1,14 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 
 import { DndContext, MouseSensor, TouchSensor, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core';
 
-import { AppBar, IconButton, Tooltip } from '@mui/material';
+import { AppBar, IconButton, InputAdornment, TextField, Tooltip } from '@mui/material';
 
 import {
     Add as AddIcon,
+    Clear as ClearIcon,
     CreateNewFolder as CreateNewFolderIcon,
+    Search as SearchIcon,
     Visibility as VisibilityIcon,
     VisibilityOff as VisibilityOffIcon,
 } from '@mui/icons-material';
@@ -25,6 +27,7 @@ import FolderDialog from './FolderDialog';
 import { DndPreview } from '../../Utils';
 import { store } from '../../Store';
 import type { ViewsDragData, ViewsDropData } from './viewsDnd';
+import { searchViews } from './viewsSearch';
 import { deepClone, hasViewAccess, safeParseLS } from '../../Utilities/utils';
 
 const styles: Record<string, any> = {
@@ -36,6 +39,18 @@ const styles: Record<string, any> = {
         flexDirection: 'row',
         borderRadius: 4,
         marginBottom: 12,
+        alignItems: 'center',
+        // stays in reach when a long list is scrolled
+        top: 0,
+    },
+    search: {
+        flex: 1,
+        minWidth: 150,
+        margin: '0 8px',
+    },
+    noViewsFound: {
+        opacity: 0.6,
+        textAlign: 'center',
     },
     folderContainer: {
         clear: 'right',
@@ -86,6 +101,22 @@ const ViewsManager: React.FC<ViewsManagerProps> = props => {
     const [folderDialogParentId, setFolderDialogParentId] = useState<string | null>(null);
     const [isDragging, setIsDragging] = useState('');
     const [isOverRoot, setIsOverRoot] = useState(false);
+
+    const [search, setSearch] = useState('');
+    // the dialog is centered, so it would jump with every typed letter if the list got shorter
+    const [listHeight, setListHeight] = useState(0);
+    const listRef = useRef<HTMLDivElement>(null);
+
+    const changeSearch = (text: string): void => {
+        if (!text) {
+            setListHeight(0);
+        } else if (!search) {
+            setListHeight(listRef.current?.offsetHeight || 0);
+        }
+        setSearch(text);
+        // the matches are at the top, even if the list was scrolled down
+        listRef.current?.closest('.MuiDialogContent-root')?.scrollTo({ top: 0 });
+    };
 
     const [foldersCollapsed, setFoldersCollapsed] = useState<string[]>([]);
     useEffect(() => {
@@ -142,14 +173,17 @@ const ViewsManager: React.FC<ViewsManagerProps> = props => {
         }
     };
 
+    const found = searchViews(visProject, search);
+
     const renderViews = (parentId?: string): React.JSX.Element[] =>
         Object.keys(visProject)
             .filter(name => !name.startsWith('___'))
+            .filter(name => !found || found.views.has(name))
             .filter(name => (parentId ? visProject[name].parentId === parentId : !visProject[name].parentId))
             .sort((name1, name2) => name1.toLowerCase().localeCompare(name2.toLowerCase()))
-            .map((name, key) => (
+            .map(name => (
                 <div
-                    key={key}
+                    key={name}
                     style={styles.viewContainer}
                 >
                     <View
@@ -175,11 +209,12 @@ const ViewsManager: React.FC<ViewsManagerProps> = props => {
 
     const renderFolders = (parentId?: string): React.JSX.Element[] => {
         const folders = visProject.___settings.folders
+            .filter(folder => !found || found.folders.has(folder.id))
             .filter(folder => (parentId ? folder.parentId === parentId : !folder.parentId))
             .sort((folder1, folder2) => folder1.name.toLowerCase().localeCompare(folder2.name.toLowerCase()));
 
-        return folders.map((folder, key) => (
-            <div key={key}>
+        return folders.map(folder => (
+            <div key={folder.id}>
                 <div style={styles.folderContainer}>
                     <Folder
                         setIsDragging={setIsDragging}
@@ -192,12 +227,14 @@ const ViewsManager: React.FC<ViewsManagerProps> = props => {
                         setFolderDialogId={setFolderDialogId}
                         setFolderDialogParentId={setFolderDialogParentId}
                         moveFolder={moveFolder}
-                        foldersCollapsed={foldersCollapsed}
+                        // while searching, all found folders are open and the stored state stays as it is
+                        foldersCollapsed={found ? [] : foldersCollapsed}
                         setFoldersCollapsed={setFoldersCollapsed}
+                        collapseDisabled={!!found}
                         showDialog={props.showDialog}
                     />
                 </div>
-                {foldersCollapsed.includes(folder.id) ? null : (
+                {!found && foldersCollapsed.includes(folder.id) ? null : (
                     <div style={{ paddingLeft: 10 }}>
                         {renderFolders(folder.id)}
                         {renderViews(folder.id)}
@@ -219,107 +256,142 @@ const ViewsManager: React.FC<ViewsManagerProps> = props => {
                     onDragEnd={onDragEnd}
                 >
                     <DndPreview />
-                    {props.editMode ? (
-                        <AppBar
-                            position="static"
-                            style={styles.topBar}
-                        >
-                            {props.editMode ? (
-                                <Tooltip
-                                    title={I18n.t('Add view')}
-                                    slotProps={{ popper: { sx: { pointerEvents: 'none' } } }}
+                    <AppBar
+                        position="sticky"
+                        style={styles.topBar}
+                    >
+                        {props.editMode ? (
+                            <Tooltip
+                                title={I18n.t('Add view')}
+                                slotProps={{ popper: { sx: { pointerEvents: 'none' } } }}
+                            >
+                                <IconButton
+                                    size="small"
+                                    onClick={() =>
+                                        props.showDialog('add', props.name, null, (newView: string) => {
+                                            newView && props.onClose();
+                                        })
+                                    }
                                 >
-                                    <IconButton
-                                        size="small"
-                                        onClick={() =>
-                                            props.showDialog('add', props.name, null, (newView: string) => {
-                                                newView && props.onClose();
-                                            })
-                                        }
-                                    >
-                                        <AddIcon />
-                                    </IconButton>
-                                </Tooltip>
-                            ) : null}
-                            {props.editMode ? (
-                                <Tooltip
-                                    title={I18n.t('Import')}
-                                    slotProps={{ popper: { sx: { pointerEvents: 'none' } } }}
+                                    <AddIcon />
+                                </IconButton>
+                            </Tooltip>
+                        ) : null}
+                        {props.editMode ? (
+                            <Tooltip
+                                title={I18n.t('Import')}
+                                slotProps={{ popper: { sx: { pointerEvents: 'none' } } }}
+                            >
+                                <IconButton
+                                    onClick={() => setImportDialog('')}
+                                    size="small"
                                 >
-                                    <IconButton
-                                        onClick={() => setImportDialog('')}
-                                        size="small"
-                                    >
-                                        <IconUpload fontSize="inherit" />
-                                    </IconButton>
-                                </Tooltip>
-                            ) : null}
-                            {props.editMode ? (
-                                <Tooltip
-                                    title={I18n.t('Add folder')}
-                                    slotProps={{ popper: { sx: { pointerEvents: 'none' } } }}
+                                    <IconUpload fontSize="inherit" />
+                                </IconButton>
+                            </Tooltip>
+                        ) : null}
+                        {props.editMode ? (
+                            <Tooltip
+                                title={I18n.t('Add folder')}
+                                slotProps={{ popper: { sx: { pointerEvents: 'none' } } }}
+                            >
+                                <IconButton
+                                    size="small"
+                                    onClick={() => {
+                                        setFolderDialog('add');
+                                        setFolderDialogName('');
+                                        setFolderDialogParentId(null);
+                                    }}
                                 >
-                                    <IconButton
-                                        size="small"
-                                        onClick={() => {
-                                            setFolderDialog('add');
-                                            setFolderDialogName('');
-                                            setFolderDialogParentId(null);
-                                        }}
-                                    >
-                                        <CreateNewFolderIcon />
-                                    </IconButton>
-                                </Tooltip>
-                            ) : null}
-                            {props.editMode ? (
-                                <Tooltip
-                                    title={I18n.t('Show all views')}
-                                    slotProps={{ popper: { sx: { pointerEvents: 'none' } } }}
-                                >
-                                    <IconButton
-                                        size="small"
-                                        onClick={async () => {
-                                            const proj = deepClone(store.getState().visProject);
-                                            const opened = proj.___settings.openedViews;
+                                    <CreateNewFolderIcon />
+                                </IconButton>
+                            </Tooltip>
+                        ) : null}
+                        {props.editMode ? (
+                            <Tooltip
+                                title={I18n.t('Show all views')}
+                                slotProps={{ popper: { sx: { pointerEvents: 'none' } } }}
+                            >
+                                <IconButton
+                                    size="small"
+                                    onClick={async () => {
+                                        const proj = deepClone(store.getState().visProject);
+                                        const opened = proj.___settings.openedViews;
 
-                                            for (const view of Object.keys(proj)) {
-                                                // a view that is open already keeps its one tab: listed twice
-                                                // it got two tabs with the same key, and the editor ended in
-                                                // "Maximum update depth exceeded" - on every load of the project
-                                                if (!view.startsWith('___') && !opened.includes(view)) {
-                                                    opened.push(view);
-                                                }
+                                        for (const view of Object.keys(proj)) {
+                                            // a view that is open already keeps its one tab: listed twice
+                                            // it got two tabs with the same key, and the editor ended in
+                                            // "Maximum update depth exceeded" - on every load of the project
+                                            if (!view.startsWith('___') && !opened.includes(view)) {
+                                                opened.push(view);
                                             }
+                                        }
 
-                                            await props.changeProject(proj, false);
-                                        }}
-                                    >
-                                        <VisibilityIcon />
-                                    </IconButton>
-                                </Tooltip>
-                            ) : null}
-                            {props.editMode ? (
-                                <Tooltip
-                                    title={I18n.t('Hide all views')}
-                                    slotProps={{ popper: { sx: { pointerEvents: 'none' } } }}
+                                        await props.changeProject(proj, false);
+                                    }}
                                 >
-                                    <IconButton
-                                        size="small"
-                                        onClick={async () => {
-                                            const proj = deepClone(store.getState().visProject);
-                                            proj.___settings.openedViews = [];
+                                    <VisibilityIcon />
+                                </IconButton>
+                            </Tooltip>
+                        ) : null}
+                        {props.editMode ? (
+                            <Tooltip
+                                title={I18n.t('Hide all views')}
+                                slotProps={{ popper: { sx: { pointerEvents: 'none' } } }}
+                            >
+                                <IconButton
+                                    size="small"
+                                    onClick={async () => {
+                                        const proj = deepClone(store.getState().visProject);
+                                        proj.___settings.openedViews = [];
 
-                                            await props.changeProject(proj, false);
-                                        }}
-                                    >
-                                        <VisibilityOffIcon />
-                                    </IconButton>
-                                </Tooltip>
-                            ) : null}
-                        </AppBar>
-                    ) : null}
+                                        await props.changeProject(proj, false);
+                                    }}
+                                >
+                                    <VisibilityOffIcon />
+                                </IconButton>
+                            </Tooltip>
+                        ) : null}
+                        <TextField
+                            variant="standard"
+                            autoFocus
+                            style={styles.search}
+                            placeholder={I18n.t('Search')}
+                            value={search}
+                            onChange={e => changeSearch(e.target.value)}
+                            onKeyDown={e => {
+                                // the first Escape empties the field, the next one closes the dialog
+                                if (e.key === 'Escape' && search) {
+                                    e.stopPropagation();
+                                    changeSearch('');
+                                }
+                            }}
+                            slotProps={{
+                                input: {
+                                    startAdornment: (
+                                        <InputAdornment position="start">
+                                            <SearchIcon fontSize="small" />
+                                        </InputAdornment>
+                                    ),
+                                    endAdornment: search ? (
+                                        <InputAdornment position="end">
+                                            <IconButton
+                                                size="small"
+                                                title={I18n.t('Clear')}
+                                                onClick={() => changeSearch('')}
+                                            >
+                                                <ClearIcon fontSize="small" />
+                                            </IconButton>
+                                        </InputAdornment>
+                                    ) : null,
+                                },
+                            }}
+                        />
+                    </AppBar>
                     <div
+                        ref={listRef}
                         style={{
+                            minHeight: listHeight || undefined,
                             width: '100%',
                             borderStyle: 'dashed',
                             borderRadius: 4,
@@ -331,6 +403,9 @@ const ViewsManager: React.FC<ViewsManagerProps> = props => {
                     >
                         {renderFolders()}
                         {renderViews()}
+                        {found && !found.views.size && !found.folders.size ? (
+                            <div style={styles.noViewsFound}>{I18n.t('No views found')}</div>
+                        ) : null}
                         <Root
                             isDragging={isDragging}
                             setIsOverRoot={setIsOverRoot}
