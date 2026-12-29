@@ -25,6 +25,7 @@ import VisRxWidget from '@/Vis/visRxWidget';
 import type { VisRxWidgetWithInfo } from '@/Vis/visLoadWidgets';
 
 import {
+    getProjectPath,
     getWebComponentSettingTypes,
     manifestToWidgetInfo,
     toWebComponentSettings,
@@ -222,7 +223,11 @@ export function createWebComponentWidget(
 
         /** The settings of the element out of the widget data, in which the bindings are already resolved */
         private getSettings(): WebComponentSettings {
-            const settings: WebComponentSettings = toWebComponentSettings(settingTypes, this.state.rxData);
+            const settings: WebComponentSettings = toWebComponentSettings(
+                settingTypes,
+                this.state.rxData,
+                getProjectPath(this.props.context),
+            );
             const json = JSON.stringify(settings);
             if (json !== this.settingsJson) {
                 this.settingsJson = json;

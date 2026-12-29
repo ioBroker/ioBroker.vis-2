@@ -2,9 +2,9 @@
  * Turns the manifest of a web component into what the palette and the attributes panel of vis-2 render from.
  *
  * Pure functions only, so the mapping can be tested without a browser. What every host needs - reading and
- * checking a manifest, the types of the settings - comes from `@iobroker/web-components`. The one field vis-2 has
- * no type of its own for - the options of `selectSendTo` and `autocompleteSendTo` come from an instance - is a
- * `custom` field whose component is loaded when the editor shows it.
+ * checking a manifest, the types of the settings - comes from `@iobroker/web-components`. The fields vis-2 has no
+ * type of its own for - the options of `selectSendTo` and `autocompleteSendTo` come from an instance, a `file` is
+ * stored as the contract wants it - are `custom` fields whose components are loaded when the editor shows them.
  */
 import React from 'react';
 
@@ -26,6 +26,8 @@ import {
     type WebComponentSettingType,
     type WebComponentText,
 } from '@iobroker/web-components';
+
+import { toComponentFile } from './webComponentFile';
 
 /**
  * The palette set of a web component that no adapter brings - the demo of the dev server. A component of an adapter
@@ -54,6 +56,9 @@ const RESERVED_PREFIXES = ['visibility', 'signals-', 'lc-', 'g_'];
 
 /** The field of a `selectSendTo` or `autocompleteSendTo` setting: MUI and a socket, so only when the editor shows one */
 const WebComponentSendToField = React.lazy(() => import('./WebComponentSendToField'));
+
+/** The field of a `file` setting: brings the file dialog, so only when the editor shows one */
+const WebComponentFileField = React.lazy(() => import('./WebComponentFileField'));
 
 /** Translations for `I18n.extendTranslations`: key -> language -> text */
 export type WebComponentTranslations = Record<string, Record<ioBroker.Languages, string>>;
@@ -140,19 +145,26 @@ export function toSettingValue(type: WebComponentSettingType, value: unknown): s
  *
  * @param types the settings and their types, see {@link getWebComponentSettingTypes}
  * @param values the widget data
+ * @param projectPath the folder of the project, e.g. `vis-2.0/main`: where a `file` of the project lies
  */
 export function toWebComponentSettings(
     types: Record<string, WebComponentSettingType>,
     values: Record<string, unknown> | null | undefined,
+    projectPath?: string,
 ): Record<string, string | number | boolean> {
     const settings: Record<string, string | number | boolean> = {};
     for (const [name, type] of Object.entries(types)) {
         const value = toSettingValue(type, values?.[name]);
         if (value !== undefined) {
-            settings[name] = value;
+            settings[name] = type === 'file' ? toComponentFile(String(value), projectPath) : value;
         }
     }
     return settings;
+}
+
+/** The folder of the project in the file storage, e.g. `vis-2.0/main` */
+export function getProjectPath(context: { adapterName: string; instance: number; projectName: string }): string {
+    return `${context.adapterName}.${context.instance}/${context.projectName}`;
 }
 
 /**
@@ -177,11 +189,38 @@ function sendToFieldComponent(
             React.createElement(WebComponentSendToField, {
                 setting,
                 value: data?.[name],
-                data: toWebComponentSettings(types, data),
+                data: toWebComponentSettings(types, data, getProjectPath(props.context)),
                 adapter,
                 socket: props.context.socket,
                 disabled: props.disabled,
                 // only this attribute: the panel writes every key it gets into every selected widget
+                onChange: (value: string) => onDataChange({ [name]: value }),
+            }),
+        );
+    };
+}
+
+/**
+ * The `custom` field of a `file` setting: a text field with the file dialog
+ *
+ * @param name name of the setting
+ * @param setting the setting as the manifest describes it
+ */
+function fileFieldComponent(
+    name: string,
+    setting: WebComponentSetting,
+): RxWidgetInfoAttributesFieldCustom['component'] {
+    return function renderFileField(_field, data, onDataChange, props) {
+        return React.createElement(
+            React.Suspense,
+            { fallback: null },
+            React.createElement(WebComponentFileField, {
+                setting,
+                value: data?.[name],
+                projectPath: getProjectPath(props.context),
+                socket: props.context.socket,
+                theme: props.context.theme,
+                disabled: props.disabled,
                 onChange: (value: string) => onDataChange({ [name]: value }),
             }),
         );
@@ -283,6 +322,8 @@ function toField(
                 type: 'custom',
                 component: sendToFieldComponent(name, setting, component.types, component.adapter),
             };
+        case 'file':
+            return { ...common, type: 'custom', component: fileFieldComponent(name, setting) };
         default:
             // a type this host cannot show yet: the value can at least be typed in
             console.warn(`Web component setting "${name}" has the unknown type "${(setting as any)?.type}"`);

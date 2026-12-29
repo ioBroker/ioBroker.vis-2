@@ -83,6 +83,7 @@ vis-2 does not render JSON-Config. It maps the settings of the manifest onto fie
 | `autocompleteSendTo` | `custom`      | text with suggestions from the adapter; `freeSolo`, `maxLength`, `options` |
 | `objectId`           | `id`          | `types` limits the object browser (e.g. `config`), `root` the branch       |
 | `instance`           | `instance`    | `adapter`                                                                  |
+| `file`               | `custom`      | text with the file dialog; `limitPath`, `filterFiles`, `disableEdit`, see below |
 | `header`             | `help` (bold) | `text`, no value                                                           |
 | `staticText`         | `help`        | `text`, no value                                                           |
 | `divider`            | `delimiter`   | no value                                                                   |
@@ -115,6 +116,17 @@ an instance with `sendTo(instance, command, message)` over its own connection an
 The value is stored as text, like every value in vis-2, and handed to the component as a string. In the attributes
 panel these settings are `custom` fields; the field is loaded only when the editor shows one. A form of
 `dialogs.open()` shows them the same way, with the values of the form as `data`.
+
+### A file: `file`
+
+A text field with a button that opens the file dialog of vis-2, in which a file can also be uploaded. The dialog
+starts in the folder of the project, with a button to all other files; with `limitPath` it shows only that folder.
+`filterFiles` limits the file types, with `disableEdit` the value can only be chosen, not typed.
+
+The component gets the path in the file storage, `<adapter>.<instance>/path/file.png`. vis-2 stores a file of the
+project as `_PRJ_NAME/path/file.png`, so it is still found after the project was renamed or copied, and fills in the
+folder of the project when it hands the value over. A URL, a `data:` URL or the source of an SVG that was typed in
+is handed over as it is. A form of `dialogs.open()` shows the same field.
 
 ## Events and dialogs
 
