@@ -11,6 +11,7 @@ import {
 } from 'node:fs';
 import { join, basename, normalize, relative } from 'node:path';
 import { createHash } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
 
 const wwwDir = existsSync(`${__dirname}/../../www/`) ? `${__dirname}/../../www/` : `${__dirname}/../www/`;
 
@@ -184,19 +185,37 @@ export function widgetFilesToCheck(
     return files.filter(file => existsSync(`${wwwDir}${file}`));
 }
 
+/** The files with their paths in `dir`, always in the same order */
+function sortByName(dir: string, files: string[]): { file: string; name: string }[] {
+    const entries = files.map(file => ({ file, name: relative(dir, file).replace(/\\/g, '/') }));
+    return entries.sort((a, b) => (a.name > b.name ? 1 : a.name < b.name ? -1 : 0));
+}
+
 /**
  * The fingerprint of the files in `dir` that an upload writes into the file storage: their paths, sizes and times
  * of modification. Copying a widget set writes only the files that changed, so the fingerprint changes exactly then.
  * Stored after an upload that ran through, it tells the next start whether the file storage has these files.
  */
 export function filesFingerprint(dir: string, files: string[]): string {
-    const entries = files.map(file => ({ file, name: relative(dir, file).replace(/\\/g, '/') }));
-    entries.sort((a, b) => (a.name > b.name ? 1 : a.name < b.name ? -1 : 0));
-
     const hash = createHash('sha256');
-    for (const { file, name } of entries) {
+    for (const { file, name } of sortByName(dir, files)) {
         const stat = statSync(file, { throwIfNoEntry: false });
         hash.update(`${name}\t${stat?.size ?? -1}\t${Math.floor(stat?.mtimeMs ?? 0)}\n`);
+    }
+    return hash.digest('hex');
+}
+
+/**
+ * The fingerprint of what is in the files, whatever their times are. The same files have other times on the other host
+ * of a redundant pair, or after the same version was installed again. It has to read everything, so it is only used if
+ * `filesFingerprint` has changed.
+ */
+export async function contentFingerprint(dir: string, files: string[]): Promise<string> {
+    const hash = createHash('sha256');
+    for (const { file, name } of sortByName(dir, files)) {
+        // a file that is gone meanwhile has no content
+        const content = createHash('sha256').update(await readFile(file).catch(() => ''));
+        hash.update(`${name}\t${content.digest('hex')}\n`);
     }
     return hash.digest('hex');
 }

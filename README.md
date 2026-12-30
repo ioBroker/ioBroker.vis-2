@@ -469,6 +469,7 @@ IOB_URL=http://192.168.178.45:8082 npm run start  # an ioBroker on another machi
 ## Changelog
 ### **WORK IN PROGRESS**
 * (@GermanBluefox) Web components: a setting of the type `file` has a button that opens the file dialog, so that an own picture can be chosen or uploaded. Up to now it was a plain text field
+* (@GermanBluefox) Open pages no longer load again if vis-2 starts and only the times of its files have changed, e.g. after every takeover in a redundant pair or after the same version was installed again
 
 ### 2.21.0 (2026-12-28)
 * (@GermanBluefox) New widget `SVG with states` (set `basic`): the elements of your own SVG picture show states as text, color, visibility, opacity, rotation or fill level. They are bound in a dialog, by a click in the picture (#785)

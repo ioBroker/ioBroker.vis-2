@@ -203,4 +203,27 @@ describe('filesFingerprint', () => {
     it('stays the same when nothing is written', () => {
         assert.strictEqual(fingerprint(), fingerprint());
     });
+
+    it('of the content does not depend on the times of the files', async () => {
+        const { contentFingerprint } = require(path.join(root, 'build', 'lib', 'install.js'));
+        const getContent = (files = allFiles()) => contentFingerprint(www, files);
+        const [times, content] = [fingerprint(), await getContent()];
+
+        // the other host of a redundant pair has the same files, written at another time
+        const time = new Date(Date.now() + 60000);
+        allFiles().forEach(file => fs.utimesSync(file, time, time));
+        assert.notStrictEqual(fingerprint(), times);
+        assert.strictEqual(await getContent(), content);
+        assert.strictEqual(await getContent(allFiles().reverse()), content);
+
+        const [index, html, script] = allFiles();
+        assert.notStrictEqual(await getContent([index, html]), content);
+        fs.writeFileSync(index, '<HTML></HTML>');
+        const changed = await getContent();
+        assert.notStrictEqual(changed, content);
+        // the same content under another name
+        const renamed = script.replace('widget.js', 'other.js');
+        fs.renameSync(script, renamed);
+        assert.notStrictEqual(await getContent([index, html, renamed]), changed);
+    });
 });

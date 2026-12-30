@@ -13,7 +13,7 @@ import { readFileSync, existsSync, readdirSync, statSync, mkdirSync, writeFileSy
 import { join, normalize } from 'node:path';
 import https from 'node:https';
 import { verify } from 'jsonwebtoken';
-import { filesFingerprint, syncWidgetSets, widgetFilesToCheck } from './lib/install';
+import { contentFingerprint, filesFingerprint, syncWidgetSets, widgetFilesToCheck } from './lib/install';
 import { RemoteWidgetCache, bringsWidgets, findRemoteWidgetAdapters, type FetchAdapterDir } from './lib/remoteWidgets';
 import { VIS_AI_FIELDS, type AiConfigSlice } from './lib/ai';
 import {
@@ -941,17 +941,24 @@ class VisAdapter extends Adapter {
 
         // the files on disk at the last upload that ran through: a stop or a kill on the way leaves the old one, even
         // when the files were copied before the upload started
-        const fingerprint = filesFingerprint(wwwDir, this.walk(wwwDir));
-        const uploadedFingerprint = (await this.getStateAsync('info.uploadedFingerprint'))?.val;
+        const files = this.walk(wwwDir);
+        const fingerprint = filesFingerprint(wwwDir, files);
+        const uploadedState = await this.getStateAsync('info.uploadedFingerprint');
+        // an older version stored only the first one
+        const [uploadedFingerprint, uploadedContent] = String(uploadedState?.val ?? '').split(' ');
+
+        // An upload makes every open page load again. So files that were written, but are the same as the uploaded ones,
+        // do not need it: on the other host of a redundant pair this would happen after every takeover.
+        const isWritten = filesChanged || fingerprint !== uploadedFingerprint;
+        const content = isWritten || !uploadedContent ? await contentFingerprint(wwwDir, files) : uploadedContent;
 
         const uploadNeeded =
             configChanged ||
             widgetsChanged ||
-            filesChanged ||
             uploadedIndexHtml !== indexHtml ||
             uploadedEditHtml !== editHtml ||
             forceBuild ||
-            fingerprint !== uploadedFingerprint;
+            (isWritten && content !== uploadedContent);
 
         let missingFile: string | null = null;
         if (!uploadNeeded && this.repairFailedFor !== fingerprint) {
@@ -982,7 +989,7 @@ class VisAdapter extends Adapter {
             await this.setState('info.uploaded', Date.now(), true);
 
             if (uploaded) {
-                await this.setState('info.uploadedFingerprint', fingerprint, true);
+                await this.setState('info.uploadedFingerprint', `${fingerprint} ${content}`, true);
 
                 // A file the upload could not write would start the next upload at every rebuild, and a rebuild
                 // follows every change of a widget adapter. One more try only when the files change, or at the next
@@ -1002,6 +1009,10 @@ class VisAdapter extends Adapter {
             if (this.repairFailedFor !== fingerprint) {
                 // the file storage was looked into above and has all widget files
                 this.missingAfterUpload = null;
+            }
+            if (uploadedState?.val !== `${fingerprint} ${content}`) {
+                // the next start on this host does not have to read all files again
+                await this.setState('info.uploadedFingerprint', `${fingerprint} ${content}`, true);
             }
             const state = await this.getStateAsync('info.uploaded');
             if (state?.val == null) {
