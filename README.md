@@ -476,6 +476,7 @@ IOB_URL=http://192.168.178.45:8082 npm run start  # an ioBroker on another machi
 * (@typhosj) Views with many bindings respond faster, above all on wall tablets: the parsed binding is no longer copied for every calculation
 * (@typhosj) The runtime no longer downloads the code of the editor: the page preloaded it without ever using it
 * (jkvarel) The dialog "Manage views" has a search field to filter the views by their name or folder
+* (@GermanBluefox) Fixed: a project was sometimes shown with the CSS of the project `main` (#765)
 
 ### 2.21.0 (2026-12-28)
 * (@GermanBluefox) New widget `SVG with states` (set `basic`): the elements of your own SVG picture show states as text, color, visibility, opacity, rotation or fill level. They are bound in a dialog, by a click in the picture (#785)

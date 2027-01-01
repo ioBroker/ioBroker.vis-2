@@ -404,7 +404,9 @@ export default class Runtime<
             alertMessage: '',
             incompatibleSets: [],
             runtime: true,
-            projectName: 'main',
+            // the engine is created for this project as soon as it is loaded (see loadProject): with another name
+            // here, it was created for that one first, and read its CSS (#765)
+            projectName: Runtime.getProjectNameOfPage(),
             selectedWidgets: [],
             editMode: false,
             widgetsLoaded: Runtime.WIDGETS_LOADING_STEP_NOT_STARTED,
