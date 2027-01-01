@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The example of the widget "SVG with states": the elements with an id or a title can be bound to states -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 200">
+    <defs>
+        <linearGradient id="water-color" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#6ec1f5" />
+            <stop offset="1" stop-color="#1b6fb5" />
+        </linearGradient>
+        <clipPath id="tank-shape">
+            <rect x="24" y="34" width="82" height="132" rx="10" />
+        </clipPath>
+    </defs>
+    <g id="tank">
+        <title>Tank</title>
+        <rect id="tank-back" x="22" y="32" width="86" height="136" rx="12" fill="#8a97a522" />
+        <rect id="water" x="24" y="34" width="82" height="132" fill="url(#water-color)" clip-path="url(#tank-shape)">
+            <title>Water</title>
+        </rect>
+        <rect id="tank-frame" x="22" y="32" width="86" height="136" rx="12" fill="none" stroke="#7b8794" stroke-width="4" />
+        <text id="level" x="65" y="106" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="bold" text-anchor="middle" fill="#ffffff" stroke="#37474f" stroke-width="3" paint-order="stroke">75 %</text>
+    </g>
+    <path id="pipe" d="M110 150h53M207 150h70" fill="none" stroke="#7b8794" stroke-width="8" />
+    <g id="pump">
+        <title>Pump</title>
+        <circle id="pump-body" cx="185" cy="150" r="22" fill="#43a047" stroke="#7b8794" stroke-width="4" />
+        <path id="pump-sign" d="M178 138l20 12-20 12z" fill="#ffffff" />
+    </g>
+    <g id="compass">
+        <title>Wind</title>
+        <circle id="compass-ring" cx="215" cy="62" r="44" fill="#8a97a522" stroke="#7b8794" stroke-width="3" />
+        <path d="M215 20v8M215 96v8M173 62h8M249 62h8" stroke="#7b8794" stroke-width="3" />
+        <path id="wind-arrow" d="M215 30l16 64-16-12-16 12z" fill="#e53935">
+            <title>Wind arrow</title>
+        </path>
+    </g>
+</svg>
