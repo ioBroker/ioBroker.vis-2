@@ -470,6 +470,7 @@ IOB_URL=http://192.168.178.45:8082 npm run start  # an ioBroker on another machi
 ### **WORK IN PROGRESS**
 * (@Voodoo2man) Fixed the missing channel above datapoint counts (#788)
 * (@GermanBluefox) Web components: a setting of the type `file` has a button that opens the file dialog, so that an own picture can be chosen or uploaded. Up to now it was a plain text field
+* (@GermanBluefox) Fixed copy/paste with Ctrl+C/Ctrl+V in the CSS editor in Chrome (#790)
 
 ### 2.21.0 (2026-12-28)
 * (@GermanBluefox) New widget `SVG with states` (set `basic`): the elements of your own SVG picture show states as text, color, visibility, opacity, rotation or fill level. They are bound in a dialog, by a click in the picture (#785)
