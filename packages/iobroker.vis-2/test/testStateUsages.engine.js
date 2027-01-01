@@ -105,6 +105,21 @@ const PROJECT = {
                 data: { oid: 'hm-rpc.0.*.STATE', 'oid-power': 'b.0.power' },
                 style: {},
             },
+            // a picture whose elements show states: it writes nothing
+            w00014: {
+                tpl: 'tplSvgBinding',
+                data: {
+                    count: 2,
+                    element1: 'water',
+                    property1: 'level',
+                    oid1: 'a.0.level',
+                    element2: 'pump',
+                    property2: 'fill',
+                    oid2: 'a.0.pump',
+                    color_max2: '{a.0.color}',
+                },
+                style: {},
+            },
         },
     },
 };
@@ -133,6 +148,9 @@ describe('getStateUsages', () => {
                 'Devices w00012 a.0.shown read',
                 'Devices w00013 b.0.power read',
                 'Devices w00013 hm-rpc.0.*.STATE read *',
+                'Devices w00014 a.0.color read',
+                'Devices w00014 a.0.level read',
+                'Devices w00014 a.0.pump read',
                 'Start css 0_userdata.0.background read',
                 'Start menu 0_userdata.0.menu read',
                 'Start section 0_userdata.0.sectionShown read',
