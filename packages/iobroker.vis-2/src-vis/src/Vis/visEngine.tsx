@@ -74,6 +74,7 @@ import VisServices from './visServices';
 import { ensureLegacyLibs, isLegacyLibsLoaded, onLegacyLibsLoaded, withoutAmd } from './visLoadLegacy';
 import { createStateValues, upgradeStateValues } from './visCanStates';
 import { VisControlStates } from './visControlState';
+import { VisUserStyles } from './visUserStyles';
 import { takeOverLegacyBinds, takeOverLegacyProperties } from './visLegacyObject';
 import { legacySocketEmit } from './visLegacySocket';
 import { setLocationHash } from './visLocationHash';
@@ -243,8 +244,6 @@ export default class VisEngine extends React.Component<VisEngineProps, VisEngine
 
     userName = '';
 
-    visCommonCssLoaded: string | boolean = false;
-
     oldTime = 0;
 
     systemConfig!: ioBroker.SystemConfigObject;
@@ -266,7 +265,10 @@ export default class VisEngine extends React.Component<VisEngineProps, VisEngine
 
     scripts: string | null;
 
-    visUserCssLoaded: string | boolean = false;
+    /** The CSS of the user: for all projects and of this project */
+    userStyles = new VisUserStyles(fileName =>
+        readFile(this.props.socket, this.props.adapterId, fileName).then(file => file as string),
+    );
 
     linkContext: VisLinkContext;
 
@@ -558,17 +560,7 @@ export default class VisEngine extends React.Component<VisEngineProps, VisEngine
             userScript = null;
         }
 
-        let userCommonCss = window.document.getElementById('vis_common_user');
-        if (userCommonCss) {
-            userCommonCss.remove();
-            userCommonCss = null;
-        }
-
-        let userUserCss = window.document.getElementById('vis_user');
-        if (userUserCss) {
-            userUserCss.remove();
-            userUserCss = null;
-        }
+        this.userStyles.destroy();
 
         this.subscribes = {};
     }
@@ -2454,75 +2446,6 @@ ${this.scripts}
         }
     }
 
-    /**
-     * We add user styles to the body, after widgets so that user style takes priority
-     *
-     * @param id id of the html style element to insert
-     * @param styles the actual styles to insert
-     */
-    static applyUserStyles(id: string, styles: string): void {
-        let styleEl = window.document.getElementById(id);
-        if (styleEl) {
-            styleEl.innerHTML = styles;
-        } else {
-            styleEl = window.document.createElement('style');
-            styleEl.setAttribute('id', id);
-            styleEl.innerHTML = styles;
-            // insert common always first and then user css, as user CSS has bigger priority
-            if (id === 'vis_common_user') {
-                // try to find vis_user
-                const styleUserEl = window.document.getElementById('vis_user');
-                if (styleUserEl) {
-                    window.document.body.insertBefore(styleEl, styleUserEl);
-                } else {
-                    window.document.body.appendChild(styleEl);
-                }
-            } else if (id === 'vis_user') {
-                // try to find vis_user
-                window.document.body.appendChild(styleEl);
-            }
-        }
-    }
-
-    updateCommonCss(): void {
-        if (
-            !this.visCommonCssLoaded ||
-            (this.props.visCommonCss && this.visCommonCssLoaded !== this.props.visCommonCss)
-        ) {
-            this.visCommonCssLoaded = this.props.visCommonCss || true;
-            if (this.props.visCommonCss) {
-                VisEngine.applyUserStyles('vis_common_user', (this.visCommonCssLoaded as string) || '');
-            } else {
-                readFile(this.props.socket, this.props.adapterId, 'vis-common-user.css')
-                    .then(file => {
-                        this.visCommonCssLoaded = (file as string) || true;
-                        VisEngine.applyUserStyles('vis_common_user', (file as string) || '');
-                    })
-                    .catch(e => console.warn(`Common user CSS not found: ${e}`));
-            }
-        }
-    }
-
-    updateUserCss(): void {
-        if (!this.visUserCssLoaded || (this.props.visUserCss && this.visUserCssLoaded !== this.props.visUserCss)) {
-            this.visUserCssLoaded = this.props.visUserCss || true;
-            if (this.props.visUserCss) {
-                VisEngine.applyUserStyles('vis_user', (this.visUserCssLoaded as string) || '');
-            } else {
-                readFile(
-                    this.props.socket,
-                    `${this.props.adapterName}.${this.props.instance}`,
-                    `${this.props.projectName}/vis-user.css`,
-                )
-                    .then(file => {
-                        this.visUserCssLoaded = (file as string) || true;
-                        VisEngine.applyUserStyles('vis_user', (file as string) || '');
-                    })
-                    .catch(e => console.warn(`User CSS "${this.props.projectName}/vis-user.css" not found: ${e}`));
-            }
-        }
-    }
-
     /** `changeView` for the background services: the same function in every render */
     private changeServiceView = (view: string): void => this.changeView(view);
 
@@ -2556,8 +2479,8 @@ ${this.scripts}
         this.vis.views = visProject;
 
         this.updateCustomScripts();
-        this.updateCommonCss();
-        this.updateUserCss();
+        this.userStyles.update('vis_common_user', this.props.visCommonCss, 'vis-common-user.css');
+        this.userStyles.update('vis_user', this.props.visUserCss, `${this.props.projectName}/vis-user.css`);
 
         if (this.lastChangedView !== this.props.activeView && !this.props.editMode) {
             this.lastChangedView = this.props.activeView;
