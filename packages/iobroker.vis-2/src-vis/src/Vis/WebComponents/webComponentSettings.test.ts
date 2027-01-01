@@ -243,6 +243,44 @@ describe('selectSendTo and autocompleteSendTo', () => {
     });
 });
 
+describe('file', () => {
+    const FILE_MANIFEST: WebComponentManifest = {
+        ...MANIFEST,
+        settings: {
+            type: 'panel',
+            items: { image: { type: 'file', label: { en: 'Picture', de: 'Bild' }, filterFiles: ['png'] } },
+        },
+    };
+    const { info, translations } = manifestToWidgetInfo({ ...COMPONENT, manifest: FILE_MANIFEST });
+    const [field] = info.visAttrs[0].fields as any[];
+    const context = { adapterName: 'vis-2', instance: 0, projectName: 'main', socket: {}, theme: {} };
+
+    it('makes a custom field with the file dialog', () => {
+        expect(field).toMatchObject({ name: 'image', type: 'custom' });
+        expect(translations[field.label].de).toBe('Bild');
+        const onDataChange = vi.fn();
+        const data = { image: '_PRJ_NAME/car.png', name: 'w1' };
+        const { props } = field.component(field, data, onDataChange, { context, disabled: true }).props.children;
+        expect(props).toMatchObject({
+            setting: (FILE_MANIFEST.settings.items as Record<string, unknown>).image,
+            value: '_PRJ_NAME/car.png',
+            projectPath: 'vis-2.0/main',
+            disabled: true,
+        });
+        props.onChange('0_userdata.0/car.png');
+        expect(onDataChange).toHaveBeenCalledWith({ image: '0_userdata.0/car.png' });
+    });
+
+    it('gives the component the path in the file storage', () => {
+        const types = getWebComponentSettingTypes(FILE_MANIFEST);
+        const image = (value: string): unknown => toWebComponentSettings(types, { image: value }, 'vis-2.0/main').image;
+        expect(image('_PRJ_NAME/car.png')).toBe('vis-2.0/main/car.png');
+        expect(image('0_userdata.0/car.png')).toBe('0_userdata.0/car.png');
+        // a text is no file
+        expect(toWebComponentSettings({ a: 'text' }, { a: '_PRJ_NAME/x' }, 'vis-2.0/main').a).toBe('_PRJ_NAME/x');
+    });
+});
+
 describe('toWebComponentSettings', () => {
     it('types each setting of the manifest and leaves out the others and the empty ones', () => {
         expect(

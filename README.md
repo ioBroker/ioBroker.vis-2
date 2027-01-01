@@ -468,6 +468,12 @@ IOB_URL=http://192.168.178.45:8082 npm run start  # an ioBroker on another machi
 -->
 ## Changelog
 ### **WORK IN PROGRESS**
+* (@Voodoo2man) Fixed the missing channel above datapoint counts (#788)
+* (@GermanBluefox) Web components: a setting of the type `file` has a button that opens the file dialog, so that an own picture can be chosen or uploaded. Up to now it was a plain text field
+* (@GermanBluefox) Fixed copy/paste with Ctrl+C/Ctrl+V in the CSS editor in Chrome (#790)
+* (@typhosj) A widget with many bindings no longer blocks the page while its states arrive: every attribute is calculated once per state change instead of once per binding in it
+* (@typhosj) Views with many bindings respond faster, above all on wall tablets: the parsed binding is no longer copied for every calculation
+* (@typhosj) The runtime no longer downloads the code of the editor: the page preloaded it without ever using it
 * (jkvarel) The dialog "Manage views" has a search field to filter the views by their name or folder
 
 ### 2.21.0 (2026-12-28)

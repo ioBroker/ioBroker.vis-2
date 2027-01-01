@@ -380,8 +380,9 @@ export class VisRxWidget<
             this.stateUpdatedTimers.add(t);
         }
 
+        const evaluated = new Set<string>();
         Object.keys(this.linkContext.bindings).forEach(_id =>
-            this.applyBinding(_id, this.newState as typeof this.state),
+            this.applyBinding(_id, this.newState as typeof this.state, evaluated),
         );
 
         // the visibility must be checked for every state, as the value to compare with can be a binding
@@ -451,8 +452,25 @@ export class VisRxWidget<
         );
     }
 
-    applyBinding(stateId: string, newState: typeof this.state): void {
+    /**
+     * Calculate the attributes that have a binding with the given state
+     *
+     * @param stateId ID of the state
+     * @param newState the state of the widget that gets the calculated values
+     * @param evaluated the attributes calculated in this run already. An attribute is registered once per binding
+     * and state in it, but `formatBinding` always calculates the whole text, so once is enough
+     */
+    applyBinding(stateId: string, newState: typeof this.state, evaluated?: Set<string>): void {
         this.linkContext.bindings[stateId]?.forEach(item => {
+            // `widget`, `widgetOid` and `wname` read other attributes, which can change within the run
+            if (evaluated && !/widget|wname/.test(item.format)) {
+                const key = `${item.type}.${item.view}.${item.attr}`;
+                if (evaluated.has(key)) {
+                    return;
+                }
+                evaluated.add(key);
+            }
+
             const value = this.props.context.formatUtils.formatBinding({
                 format: item.format,
                 view: item.view,
