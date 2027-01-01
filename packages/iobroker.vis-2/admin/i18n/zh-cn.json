@@ -35,5 +35,9 @@
     "ai_max_tokens_help": "只有 Anthropic 需要此设置，其他服务商自行决定。达到上限时回答会中途截断，被截断的工具调用什么也建不出来。较旧的模型会拒绝大于 8192 的值。",
     "instruction": "如果要使用<b>vis</b>, 您必须获取它的注册码.<br><b>vis</b>对个人免费使用, 但是对商业项目有偿使用.<br>您可以在<a href='https://iobroker.net' target='_blank'>iobroker.net</a>网页上购买注册码。",
     "Widgets": "小部件",
-    "widgets_not_alive": "启动实例以查看它找到了哪些小部件集。"
+    "widgets_not_alive": "启动实例以查看它找到了哪些小部件集。",
+    "App": "应用",
+    "Project": "项目",
+    "Show QR code": "显示二维码",
+    "visu_app_hint": "在“ioBroker Visu”应用设置的“本地”选项卡中扫描此二维码。它会设置连接、将 vis-2 设为应用并设置项目。如果 cloud 实例使用登录名和密码连接到 iobroker.pro，二维码还会包含该账户及其密码，因此请勿向他人展示。应用和项目从应用版本 3.3.3（Android）或 2.5.2（iOS）起生效。"
 }
