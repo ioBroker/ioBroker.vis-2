@@ -473,6 +473,7 @@ IOB_URL=http://192.168.178.45:8082 npm run start  # an ioBroker on another machi
 * (@GermanBluefox) Fixed copy/paste with Ctrl+C/Ctrl+V in the CSS editor in Chrome (#790)
 * (@typhosj) A widget with many bindings no longer blocks the page while its states arrive: every attribute is calculated once per state change instead of once per binding in it
 * (@typhosj) Views with many bindings respond faster, above all on wall tablets: the parsed binding is no longer copied for every calculation
+* (@typhosj) The runtime no longer downloads the code of the editor: the page preloaded it without ever using it
 
 ### 2.21.0 (2026-12-28)
 * (@GermanBluefox) New widget `SVG with states` (set `basic`): the elements of your own SVG picture show states as text, color, visibility, opacity, rotation or fill level. They are bound in a dialog, by a click in the picture (#785)
