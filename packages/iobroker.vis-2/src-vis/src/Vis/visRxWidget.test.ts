@@ -121,6 +121,68 @@ describe('VisRxWidget.onStateChanged', () => {
     });
 });
 
+describe('VisRxWidget bindings', () => {
+    /** A widget whose bindings are registered the way the runtime does it, and the formats it evaluates */
+    async function createBoundWidget(
+        data: Record<string, any>,
+        style: Record<string, any> = {},
+    ): Promise<{ widget: any; formats: string[] }> {
+        const { default: VisFormatUtils } = await import('./visFormatUtils');
+        const { getUsedObjectIDsInWidget } = await import('./visUtils');
+        const views: any = { v: { widgets: { w000001: { tpl: 'tplHtml', data, style } } } };
+        const { widget } = createWidget();
+        const formatUtils = new VisFormatUtils({ vis: { editMode: false, states: {} } as any });
+        const formats: string[] = [];
+        const formatBinding = formatUtils.formatBinding.bind(formatUtils);
+        formatUtils.formatBinding = options => {
+            formats.push(options.format);
+            return formatBinding(options);
+        };
+        widget.props.view = 'v';
+        widget.props.context = { formatUtils, views };
+        widget.state = { ...widget.state, data, style };
+        getUsedObjectIDsInWidget(views, 'v', 'w000001', widget.linkContext);
+        return { widget, formats };
+    }
+
+    it('evaluates an attribute once per state change, however many bindings it has', async () => {
+        const html = '{a.0.x} {a.0.x} {v:a.0.x;w:a.0.y;v+w} {a.0.y}';
+        const { widget, formats } = await createBoundWidget({ html }, { color: '{a.0.x}{a.0.y}' });
+
+        widget.onStateChanged('a.0.x', { val: 1 }, true);
+        expect(formats).toEqual([html, '{a.0.x}{a.0.y}']);
+
+        widget.state.values = { 'a.0.x.val': 1 };
+        const newState = widget.onStateChanged('a.0.y', { val: 2 }, true);
+        expect(formats).toHaveLength(4);
+        expect(newState.rxData.html).toBe('1 1 3 2');
+        expect(newState.rxStyle.color).toBe('12');
+    });
+
+    it('keeps an attribute of the data and one of the style with the same name apart', async () => {
+        const { widget } = await createBoundWidget({ color: 'd{a.0.x}' }, { color: 's{a.0.x}' });
+
+        const newState = widget.onStateChanged('a.0.x', { val: 1 }, true);
+        expect(newState.rxData.color).toBe('d1');
+        expect(newState.rxStyle.color).toBe('s1');
+    });
+
+    it('shows an empty or missing value without failing', async () => {
+        const { widget } = await createBoundWidget({ html: '[{a.0.x}][{v:a.0.x;v===null?"none":v}]' });
+
+        expect(widget.onStateChanged('a.0.x', { val: null }, true).rxData.html).toBe('[null][none]');
+        expect(() => widget.onStateChanged('a.0.x', null, true)).not.toThrow();
+    });
+
+    // the name is bound too and may be calculated after the first evaluation of the text
+    it('evaluates a binding that reads other attributes of the widget again', async () => {
+        const { widget } = await createBoundWidget({ html: '{a.0.x} {n:wname;x:a.0.y;n+x}', name: 'N{a.0.x}' });
+
+        widget.state.values = { 'a.0.y.val': 2 };
+        expect(widget.onStateChanged('a.0.x', { val: 1 }, true).rxData.html).toBe('1 N12');
+    });
+});
+
 describe('VisRxWidget subscriptions', () => {
     function createSocket(): { socket: any; handlers: Record<string, any[]> } {
         // like the socket client: a callback is removed only if it is the one that was subscribed
