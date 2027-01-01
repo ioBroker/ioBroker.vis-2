@@ -468,6 +468,7 @@ IOB_URL=http://192.168.178.45:8082 npm run start  # an ioBroker on another machi
 -->
 ## Changelog
 ### **WORK IN PROGRESS**
+* (@GermanBluefox) Commands of the control interface that were set without a connection will not run after a reconnect, when the values of the states are read again (#784)
 * (@GermanBluefox) New tab `App` in the instance settings: a QR code that sets up the app ioBroker Visu with the connection, vis-2 and the chosen project
 * (@Voodoo2man) Fixed the missing channel above datapoint counts (#788)
 * (@GermanBluefox) Web components: a setting of the type `file` has a button that opens the file dialog, so that an own picture can be chosen or uploaded. Up to now it was a plain text field
@@ -476,7 +477,6 @@ IOB_URL=http://192.168.178.45:8082 npm run start  # an ioBroker on another machi
 * (@typhosj) Views with many bindings respond faster, above all on wall tablets: the parsed binding is no longer copied for every calculation
 * (@typhosj) The runtime no longer downloads the code of the editor: the page preloaded it without ever using it
 * (jkvarel) The dialog "Manage views" has a search field to filter the views by their name or folder
-* (@GermanBluefox) Commands of the control interface that were set without a connection will not run after a reconnect, when the values of the states are read again (#784)
 
 ### 2.21.0 (2026-12-28)
 * (@GermanBluefox) New widget `SVG with states` (set `basic`): the elements of your own SVG picture show states as text, color, visibility, opacity, rotation or fill level. They are bound in a dialog, by a click in the picture (#785)
