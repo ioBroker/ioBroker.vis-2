@@ -36,6 +36,7 @@ import {
     type WebComponentText,
 } from '@iobroker/web-components';
 
+import WebComponentFileField from './WebComponentFileField';
 import WebComponentSendToField from './WebComponentSendToField';
 
 /** One open dialog and how it ends */
@@ -258,6 +259,19 @@ function FormField(props: FieldProps): React.JSX.Element | null {
                     data={props.data}
                     adapter={props.adapter}
                     socket={props.socket}
+                    label={label}
+                    help={help}
+                    disabled={disabled}
+                    onChange={onChange}
+                />
+            );
+        case 'file':
+            return (
+                <WebComponentFileField
+                    setting={setting}
+                    value={value}
+                    socket={props.socket}
+                    theme={props.theme}
                     label={label}
                     help={help}
                     disabled={disabled}

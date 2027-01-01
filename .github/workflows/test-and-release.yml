@@ -96,7 +96,12 @@ jobs:
             contains(github.event.head_commit.message, '[skip ci]') == false &&
             github.event_name == 'push' &&
             startsWith(github.ref, 'refs/tags/')
-        runs-on: macos-latest # ubuntu-latest has too few RAM
+        # macOS runners are scarce: GitHub drops the job when none is free. Since the build uses vite, the
+        # 16 GB of ubuntu-latest are enough
+        runs-on: ubuntu-latest
+
+        env:
+            NODE_OPTIONS: --max_old_space_size=8192
 
         permissions:
             contents: write

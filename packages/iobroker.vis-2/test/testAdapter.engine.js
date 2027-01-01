@@ -112,6 +112,35 @@ describe(`Test ${adapterShortName} adapter`, function () {
     });
     /**/
 
+    it(`Test ${adapterShortName} adapter: repairs the datapoints channel without changing its children`, async function () {
+        this.timeout(60000);
+        const parentId = `${adapterShortName}.0.datapoints`;
+        const childId = `${parentId}.__parent_regression__`;
+        assert.strictEqual((await objects.getObjectAsync(parentId))?.type, 'channel');
+        await objects.setObjectAsync(childId, {
+            type: 'state',
+            common: { name: 'Regression count', type: 'number', role: 'value', read: true, write: false },
+            native: {},
+        });
+        await states.setStateAsync(childId, { val: 3, ack: true });
+        try {
+            await setup.stopAdapter();
+            await objects.delObjectAsync(parentId);
+            assert.ok(!(await objects.getObjectAsync(parentId)));
+            setup.startAdapter(objects, states);
+            for (let i = 0; i < 300 && !(await objects.getObjectAsync(parentId)); i++) {
+                await new Promise(resolve => setTimeout(resolve, 100));
+            }
+            assert.strictEqual((await objects.getObjectAsync(parentId))?.type, 'channel');
+            assert.strictEqual((await objects.getObjectAsync(childId))?.type, 'state');
+            assert.strictEqual((await states.getStateAsync(childId))?.val, 3);
+            assert.strictEqual((await states.getStateAsync(childId))?.ack, true);
+        } finally {
+            await states.delState(childId);
+            await objects.delObjectAsync(childId);
+        }
+    });
+
     it(`Test ${adapterShortName} adapter: uploads a widget set again that is missing in the file storage`, async function () {
         this.timeout(600000);
         const lastUpload = await waitForUpload(0, 300);
