@@ -35,5 +35,9 @@
     "ai_max_tokens_help": "Solo Anthropic ne ha bisogno; gli altri fornitori decidono da soli. Al raggiungimento del limite la risposta si interrompe a metà - e una chiamata a uno strumento tagliata a metà non costruisce nulla. I modelli più vecchi rifiutano valori superiori a 8192.",
     "instruction": "Per utilizzare <b> vis </b>, devi ottenere il codice di licenza per esso. <br> <b>vis</b> è gratuito per uso privato, ma per uso commerciale ha un prezzo. <br> Tu può ottenere la licenza su <a href='https://iobroker.net' target='_blank'>iobroker.net</a> dopo una breve registrazione.",
     "Widgets": "Widget",
-    "widgets_not_alive": "Avvia l'istanza per vedere quali set di widget ha trovato."
+    "widgets_not_alive": "Avvia l'istanza per vedere quali set di widget ha trovato.",
+    "App": "App",
+    "Project": "Progetto",
+    "Show QR code": "Mostra codice QR",
+    "visu_app_hint": "Scansiona questo codice nelle impostazioni dell'app \"ioBroker Visu\", scheda \"Locale\". Imposta la connessione, vis-2 come applicazione e il progetto. Se un'istanza cloud è collegata a iobroker.pro con login e password, il codice contiene anche questo account con la password, quindi non mostrarlo ad altri. L'applicazione e il progetto vengono ripresi dalla versione 3.3.3 (Android) o 2.5.2 (iOS)."
 }

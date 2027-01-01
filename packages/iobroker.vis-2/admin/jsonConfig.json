@@ -117,6 +117,54 @@
                 }
             }
         },
+        "app": {
+            "label": "App",
+            "type": "panel",
+            "items": {
+                "_visuAppHint": {
+                    "type": "staticText",
+                    "text": "visu_app_hint",
+                    "xs": 12
+                },
+                "_visuAppProject": {
+                    "newLine": true,
+                    "type": "selectSendTo",
+                    "command": "visuAppProjects",
+                    "label": "Project",
+                    "help": {
+                        "en": "Without a choice: main, or the first project",
+                        "de": "Ohne Auswahl: main oder das erste Projekt",
+                        "ru": "Без выбора: main или первый проект",
+                        "pt": "Sem escolha: main ou o primeiro projeto",
+                        "nl": "Zonder keuze: main of het eerste project",
+                        "fr": "Sans choix : main ou le premier projet",
+                        "it": "Senza scelta: main o il primo progetto",
+                        "es": "Sin elección: main o el primer proyecto",
+                        "pl": "Bez wyboru: main albo pierwszy projekt",
+                        "uk": "Без вибору: main або перший проєкт",
+                        "zh-cn": "未选择时：main 或第一个项目"
+                    },
+                    "noTranslation": true,
+                    "hidden": "!_alive",
+                    "xs": 12,
+                    "sm": 6,
+                    "md": 4
+                },
+                "_visuAppCode": {
+                    "newLine": true,
+                    "type": "qrCodeSendTo",
+                    "command": "qrCode",
+                    "jsonData": "{\"project\": \"${data._visuAppProject || ''}\"}",
+                    "alsoDependsOn": ["_visuAppProject"],
+                    "sendFirstByClick": "Show QR code",
+                    "size": 280,
+                    "level": "M",
+                    "xs": 12,
+                    "sm": 6,
+                    "md": 4
+                }
+            }
+        },
         "ai": {
             "label": "AI assistant",
             "type": "panel",
