@@ -2224,7 +2224,7 @@ export default class VisEngine extends React.Component<VisEngineProps, VisEngine
             }
 
             // not the command the state had when the runtime subscribed
-            if (!this.controlStates.isNew(id)) {
+            if (!this.controlStates.isNew(id, state.ts)) {
                 return;
             }
 
@@ -2269,7 +2269,7 @@ export default class VisEngine extends React.Component<VisEngineProps, VisEngine
                 return;
             }
 
-            if (!this.controlStates.isNew(id)) {
+            if (!this.controlStates.isNew(id, state.ts)) {
                 return;
             }
             this._cmdData = state.val ?? null;
@@ -2281,7 +2281,7 @@ export default class VisEngine extends React.Component<VisEngineProps, VisEngine
                 return;
             }
 
-            if (!this.controlStates.isNew(id)) {
+            if (!this.controlStates.isNew(id, state.ts)) {
                 return;
             }
             this._cmdInstance = state.val ?? null;
