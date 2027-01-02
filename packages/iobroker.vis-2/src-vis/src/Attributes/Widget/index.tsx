@@ -70,6 +70,8 @@ import WidgetBindingField from './WidgetBindingField';
 import FieldHelp, { hasFieldHelp } from '../FieldHelp';
 import { isDevServer } from '@/Utilities/devServer';
 import { hasOwnNameAttribute, widgetNameAttr } from '@/Vis/visWidgetName';
+import { STATE_CONDITIONS } from '@/Vis/visConditions';
+import { AGE_CONDITIONS, MAX_MORE_CONDITIONS } from '@/Vis/visVisibility';
 
 /**
  * The mark in front of the name of a group, so that a group is found by its shape and not by reading every
@@ -98,6 +100,15 @@ type GroupAction = 'add' | 'delete' | 'down' | 'up' | 'clone';
 
 /** The edge length of the little preview in the header of the attributes panel */
 const WIDGET_ICON_HEIGHT = 28;
+
+/** How the state of a condition of the visibility can be compared */
+const VISIBILITY_CONDITIONS: string[] = [...STATE_CONDITIONS, ...AGE_CONDITIONS];
+
+/** The `error` of a field with a time of the day; a binding says its time only at runtime */
+function timeError(attr: string): string {
+    return `data["${attr}"] && !data["${attr}"].includes("{") && !/^\\s*([01]?\\d|2[0-3]):[0-5]\\d\\s*$|^\\s*24:00\\s*$/.test(data["${attr}"]) ? "Enter the time as HH:MM" : ""`;
+}
+
 const IMAGE_TYPES = ['.png', '.jpg', '.svg', '.gif', '.apng', '.avif', '.webp'];
 
 const styles: Record<string, any> = {
@@ -379,7 +390,8 @@ interface WidgetState {
 }
 
 class Widget extends Component<WidgetProps, WidgetState> {
-    private readonly fieldsBefore: PaletteGroup[];
+    /** By the number of further conditions of the visibility */
+    private readonly fieldsBefore: PaletteGroup[][];
 
     private readonly fieldsSignals: PaletteGroup[];
 
@@ -431,7 +443,10 @@ class Widget extends Component<WidgetProps, WidgetState> {
             widgetType: null,
         };
 
-        this.fieldsBefore = Widget.getFieldsBefore();
+        this.fieldsBefore = [];
+        for (let i = 0; i <= MAX_MORE_CONDITIONS; i++) {
+            this.fieldsBefore.push(Widget.getFieldsBefore(i));
+        }
         this.fieldsSignals = [];
         for (let i = 0; i <= 6; i++) {
             this.fieldsSignals.push(Widget.getSignals(i));
@@ -440,7 +455,56 @@ class Widget extends Component<WidgetProps, WidgetState> {
         this.imageRef = React.createRef();
     }
 
-    static getFieldsBefore(): PaletteGroup[] {
+    /** The further conditions of the visibility, see getWidgetVisibilityRule() */
+    static getMoreConditions(count: number): WidgetAttributeInfoStored[] {
+        const fields: WidgetAttributeInfoStored[] = [
+            {
+                name: 'visibility-count',
+                label: 'Further conditions',
+                type: 'select',
+                options: Array.from({ length: MAX_MORE_CONDITIONS + 1 }, (_, i) => i.toString()),
+                default: '0',
+                noTranslation: true,
+                immediateChange: true,
+                tooltip: 'help_visibility_count',
+            },
+        ];
+        if (count) {
+            fields.push({
+                name: 'visibility-logic',
+                label: 'Conditions together',
+                type: 'select',
+                options: [
+                    { value: 'and', label: 'all fulfilled' },
+                    { value: 'or', label: 'at least one fulfilled' },
+                ],
+                default: 'and',
+            });
+        }
+        for (let i = 1; i <= count; i++) {
+            // the first condition has no number, so the others are counted from 2
+            const index = i + 1;
+            fields.push(
+                { type: 'delimiter', name: 'ignored' },
+                { name: `visibility-oid${i}`, singleName: 'visibility-oid', index, type: 'id' },
+                {
+                    name: `visibility-cond${i}`,
+                    singleName: 'visibility-cond',
+                    index,
+                    type: 'select',
+                    options: VISIBILITY_CONDITIONS,
+                    default: '==',
+                },
+                { name: `visibility-val${i}`, singleName: 'visibility-val', index, default: 1 },
+            );
+        }
+        if (count) {
+            fields.push({ type: 'delimiter', name: 'ignored' });
+        }
+        return fields;
+    }
+
+    static getFieldsBefore(moreConditions = 0): PaletteGroup[] {
         return [
             {
                 name: 'fixed',
@@ -460,10 +524,37 @@ class Widget extends Component<WidgetProps, WidgetState> {
                     {
                         name: 'visibility-cond',
                         type: 'select',
-                        options: ['==', '!=', '<=', '>=', '<', '>', 'consist', 'not consist', 'exist', 'not exist'],
+                        options: VISIBILITY_CONDITIONS,
                         default: '==',
                     },
                     { name: 'visibility-val', default: 1 },
+                    ...Widget.getMoreConditions(moreConditions),
+                    {
+                        name: 'visibility-from',
+                        label: 'Only from time',
+                        tooltip: 'help_visibility_time',
+                        error: timeError('visibility-from'),
+                    },
+                    {
+                        name: 'visibility-to',
+                        label: 'Only up to time',
+                        tooltip: 'help_visibility_time',
+                        error: timeError('visibility-to'),
+                    },
+                    {
+                        name: 'visibility-show-delay',
+                        label: 'Show after (s)',
+                        type: 'number',
+                        min: 0,
+                        tooltip: 'help_visibility_show_delay',
+                    },
+                    {
+                        name: 'visibility-hide-delay',
+                        label: 'Hide after (s)',
+                        type: 'number',
+                        min: 0,
+                        tooltip: 'help_visibility_hide_delay',
+                    },
                     { name: 'visibility-groups', type: 'groups' },
                     {
                         name: 'visibility-groups-action',
@@ -1181,10 +1272,18 @@ class Widget extends Component<WidgetProps, WidgetState> {
                 singleName: group.singleName,
             }));
 
+            const moreConditions = parseInt(
+                (this.props.selectedWidgets.length === 1
+                    ? widgets[this.props.selectedWidgets[0]].data
+                    : commonValues.data)?.['visibility-count'],
+                10,
+            );
+            const allFieldsBefore = this.fieldsBefore[Math.max(0, Math.min(moreConditions || 0, MAX_MORE_CONDITIONS))];
+
             // a widget with an attribute `name` of its own keeps the name it has in the editor elsewhere, see
             // visWidgetName.ts - otherwise the two fields would write one value
             const fieldsBefore = hasOwnNameAttribute(customGroups)
-                ? this.fieldsBefore.map(group =>
+                ? allFieldsBefore.map(group =>
                       group.name === 'fixed'
                           ? {
                                 ...group,
@@ -1196,7 +1295,7 @@ class Widget extends Component<WidgetProps, WidgetState> {
                             }
                           : group,
                   )
-                : this.fieldsBefore;
+                : allFieldsBefore;
 
             newState.fields = [...fieldsBefore, ...customGroups, ...fieldsAfter, ...[fieldsSignals]];
         }

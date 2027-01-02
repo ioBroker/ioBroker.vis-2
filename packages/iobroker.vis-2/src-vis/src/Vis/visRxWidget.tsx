@@ -42,6 +42,7 @@ import type {
 import { deepClone, calculateOverflow } from '../Utilities/utils';
 import VisBaseWidget, { type VisBaseWidgetState } from './visBaseWidget';
 import { addClass, getUsedObjectIDsInWidget, isIdAttribute, isIdValue, isLocalStateId } from './visUtils';
+import { getWidgetVisibilityRule, isVisibilityOidAttribute } from './visVisibility';
 
 type VisRxWidgetProps = VisBaseWidgetProps;
 
@@ -380,8 +381,9 @@ export class VisRxWidget<
             this.stateUpdatedTimers.add(t);
         }
 
+        const evaluated = new Set<string>();
         Object.keys(this.linkContext.bindings).forEach(_id =>
-            this.applyBinding(_id, this.newState as typeof this.state),
+            this.applyBinding(_id, this.newState as typeof this.state, evaluated),
         );
 
         // the visibility must be checked for every state, as the value to compare with can be a binding
@@ -451,8 +453,25 @@ export class VisRxWidget<
         );
     }
 
-    applyBinding(stateId: string, newState: typeof this.state): void {
+    /**
+     * Calculate the attributes that have a binding with the given state
+     *
+     * @param stateId ID of the state
+     * @param newState the state of the widget that gets the calculated values
+     * @param evaluated the attributes calculated in this run already. An attribute is registered once per binding
+     * and state in it, but `formatBinding` always calculates the whole text, so once is enough
+     */
+    applyBinding(stateId: string, newState: typeof this.state, evaluated?: Set<string>): void {
         this.linkContext.bindings[stateId]?.forEach(item => {
+            // `widget`, `widgetOid` and `wname` read other attributes, which can change within the run
+            if (evaluated && !/widget|wname/.test(item.format)) {
+                const key = `${item.type}.${item.view}.${item.attr}`;
+                if (evaluated.has(key)) {
+                    return;
+                }
+                evaluated.add(key);
+            }
+
             const value = this.props.context.formatUtils.formatBinding({
                 format: item.format,
                 view: item.view,
@@ -511,7 +530,7 @@ export class VisRxWidget<
         this.boundIds[attr] = value;
         this.linkContext.IDs.push(value);
 
-        if (attr === 'visibility-oid') {
+        if (isVisibilityOidAttribute(attr)) {
             this.linkContext.visibility[value] ||= [];
             this.linkContext.visibility[value].push({ view: this.props.view, widget: this.props.id });
         }
@@ -548,6 +567,10 @@ export class VisRxWidget<
     componentDidMount(): void {
         super.componentDidMount();
         this.rxMounted = true;
+        if (getWidgetVisibilityRule(this.state.rxData as WidgetData | GroupData)) {
+            // a widget that is shown only at a time of the day waits for no state
+            this.onVisibilityTime();
+        }
 
         const localStateIds = this.linkContext.IDs.filter(id => isLocalStateId(id));
 
@@ -662,19 +685,11 @@ export class VisRxWidget<
             if (!this.isWidgetFilteredOut(newState.rxData as WidgetData | GroupData)) {
                 if (stateId) {
                     if (this.linkContext.visibility[stateId]) {
-                        return !VisBaseWidget.isWidgetHidden(
-                            newState.rxData as WidgetData | GroupData,
-                            newState.values || {},
-                            this.props.id,
-                        );
+                        return !this.isHiddenByState(newState.rxData as WidgetData | GroupData, newState.values || {});
                     }
                 } else {
                     // check if visible
-                    return !VisBaseWidget.isWidgetHidden(
-                        newState.rxData as WidgetData | GroupData,
-                        newState.values || {},
-                        this.props.id,
-                    );
+                    return !this.isHiddenByState(newState.rxData as WidgetData | GroupData, newState.values || {});
                 }
             } else {
                 return false;
@@ -682,6 +697,22 @@ export class VisRxWidget<
         }
 
         return true;
+    }
+
+    /** The time of the day, the age of a state or a delay may have shown or hidden the widget */
+    protected onVisibilityTime(): void {
+        const userGroups = this.state.rxData?.['visibility-groups'];
+        const visible =
+            this.checkVisibility() &&
+            // as onStateChanged() decides it: everything but "disabled" hides
+            !(
+                userGroups?.length &&
+                this.state.rxData['visibility-groups-action'] !== 'disabled' &&
+                !this.isUserMemberOfGroup(this.props.context.user, userGroups)
+            );
+        if (visible !== this.state.visible) {
+            this.setState({ visible });
+        }
     }
 
     onPropertiesUpdated(): void {

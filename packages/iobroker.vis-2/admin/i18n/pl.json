@@ -35,5 +35,9 @@
     "ai_max_tokens_help": "Potrzebuje tego tylko Anthropic, pozostali dostawcy decydują sami. Po osiągnięciu limitu odpowiedź urywa się w połowie, a przerwane w pół wywołanie narzędzia niczego nie zbuduje. Starsze modele odrzucają wartości powyżej 8192.",
     "instruction": "Aby użyć <b> vis </b>, musisz uzyskać klucz licencyjny. <B> vis </b> jest bezpłatny do użytku prywatnego, ale do celów komercyjnych ma swoją cenę. może uzyskać licencję na <a href='https://iobroker.net' target='_blank'>iobroker.net</a> po krótkiej rejestracji.",
     "Widgets": "Widżety",
-    "widgets_not_alive": "Uruchom instancję, aby zobaczyć, jakie zestawy widżetów znalazła."
+    "widgets_not_alive": "Uruchom instancję, aby zobaczyć, jakie zestawy widżetów znalazła.",
+    "App": "App",
+    "Project": "Projekt",
+    "Show QR code": "Pokaż kod QR",
+    "visu_app_hint": "Zeskanuj ten kod w ustawieniach aplikacji „ioBroker Visu” na karcie „Lokalnie”. Ustawia on połączenie, vis-2 jako aplikację oraz projekt. Jeśli instancja cloud jest połączona z iobroker.pro loginem i hasłem, kod zawiera także to konto z hasłem, więc nie pokazuj go innym. Aplikacja i projekt są przejmowane od wersji 3.3.3 (Android) lub 2.5.2 (iOS)."
 }

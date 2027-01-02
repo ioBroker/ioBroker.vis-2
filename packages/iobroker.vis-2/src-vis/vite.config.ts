@@ -6,6 +6,7 @@ import { resolve, sep } from 'node:path';
 import { existsSync, readFileSync } from 'node:fs';
 import { moduleFederationShared } from '@iobroker/types-vis-2/modulefederation.vis.config';
 import topLevelAwait from 'vite-plugin-top-level-await';
+import { removeForeignPreloads, type PreloadChunks } from './src/Utilities/pagePreloads';
 
 // The dev server serves only the app; the data, the widget sets and the socket come from a running ioBroker.
 // Which one, and on which port this server listens, is said when it is started:
@@ -63,6 +64,37 @@ function preloadSharesPlugin(): Plugin {
                     attrs: { rel: 'modulepreload', crossorigin: true, href: `./${file}` },
                     injectTo: 'head' as const,
                 }));
+            },
+        },
+    };
+}
+
+/** Keeps the editor out of the preloads of the runtime page and the other way round, see `removeForeignPreloads` */
+function ownPreloadsPlugin(): Plugin {
+    return {
+        name: 'vis-own-preloads',
+        apply: 'build',
+        enforce: 'post',
+        generateBundle: {
+            // after the federation plugin, which writes the links
+            order: 'post',
+            handler(_options, bundle) {
+                const chunks: PreloadChunks = {};
+                for (const file of Object.values(bundle)) {
+                    if (file.type === 'chunk') {
+                        chunks[file.fileName] = {
+                            isEntry: file.isEntry,
+                            page: file.facadeModuleId?.match(/([^\\/]+\.html)$/)?.[1],
+                            imports: file.imports,
+                            dynamicImports: file.dynamicImports,
+                        };
+                    }
+                }
+                for (const file of Object.values(bundle)) {
+                    if (file.type === 'asset' && file.fileName.endsWith('.html') && typeof file.source === 'string') {
+                        file.source = removeForeignPreloads(file.source, file.fileName, chunks);
+                    }
+                }
             },
         },
     };
@@ -184,6 +216,7 @@ export default defineConfig({
         commonjs(),
         devBackendPlugin(),
         preloadSharesPlugin(),
+        ownPreloadsPlugin(),
         versionedRemoteEntryPlugin(),
     ],
     server: {

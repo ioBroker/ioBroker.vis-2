@@ -21,13 +21,14 @@ import { deepClone } from '@/Utilities/utils';
 import commonStyles from '@/Utilities/styles';
 import { getGridLayout } from '@/Vis/visGridLayout';
 import { conditionNeedsValue } from '@/Vis/visConditions';
+import { isAgeCondition, MAX_MORE_CONDITIONS } from '@/Vis/visVisibility';
 import type {
     AdditionalIconSet,
     Project,
     ViewSection,
     ViewSettings,
-    VisStateCondition,
     VisTheme,
+    VisVisibilityCondition,
 } from '@iobroker/types-vis-2';
 
 import type { Field } from './View/Items';
@@ -203,23 +204,28 @@ interface GroupsContext {
  * @param oidHelp - the picture and the explanation of the ID
  * @param oidHelp.image - the picture
  * @param oidHelp.title - the explanation
+ * @param withAge - offer the conditions on the age of the state as well
+ * @param number - the number of the condition if there are several, shown behind the labels
  */
 function conditionFields(
     context: GroupsContext,
     attrs: { oid: keyof ViewSection; cond: keyof ViewSection; val: keyof ViewSection },
     hidden: string | undefined,
-    oidHelp: { image: string; title: string },
+    oidHelp: { image?: string; title?: string },
+    withAge = false,
+    number?: number,
 ): Field[] {
     const { section, socket, theme, editMode, change } = context;
     const oid = section[attrs.oid] as string | null | undefined;
-    const cond = section[attrs.cond] as VisStateCondition | null | undefined;
+    const cond = section[attrs.cond] as VisVisibilityCondition | null | undefined;
     const noOid = `!data.${attrs.oid}`;
+    const label = (text: string): string => (number ? `${I18n.t(text)} [${number}]` : text);
     return [
         {
             type: 'raw',
             // a section has no style: its attributes are all read from the section itself
             notStyle: true,
-            label: 'Object ID',
+            label: label('Object ID'),
             attr: attrs.oid,
             helpImage: oidHelp.image,
             title: oidHelp.title,
@@ -244,7 +250,7 @@ function conditionFields(
         {
             type: 'raw',
             notStyle: true,
-            label: 'Condition',
+            label: label('Condition'),
             attr: attrs.cond,
             hidden: hidden ? `${hidden} || ${noOid}` : noOid,
             Component: (
@@ -253,9 +259,11 @@ function conditionFields(
                     value={cond}
                     socket={socket}
                     disabled={!editMode}
+                    withAge={withAge}
                     onChange={condition =>
                         change(
-                            conditionNeedsValue(condition)
+                            // seconds are no value of the state, and the other way round
+                            conditionNeedsValue(condition) && isAgeCondition(condition) === isAgeCondition(cond)
                                 ? { [attrs.cond]: condition }
                                 : { [attrs.cond]: condition, [attrs.val]: null },
                         )
@@ -266,12 +274,13 @@ function conditionFields(
         {
             type: 'raw',
             notStyle: true,
-            label: 'Value',
+            label: label('Value'),
             attr: attrs.val,
             hidden: `${hidden ? `${hidden} || ` : ''}${noOid} || data.${attrs.cond} === "exist" || data.${attrs.cond} === "not exist"`,
             Component: (
                 <ConditionValueField
                     oid={oid}
+                    cond={cond}
                     value={section[attrs.val] as string | number | boolean | null | undefined}
                     socket={socket}
                     disabled={!editMode}
@@ -733,7 +742,9 @@ function getGroups(context: GroupsContext): SectionGroup[] {
                         image: 'sectionVisibilityState',
                         title: 'help_section_visibility_state',
                     },
+                    true,
                 ),
+                ...moreVisibilityFields(context),
             ] as Field[],
         },
         {
@@ -768,6 +779,87 @@ function getGroups(context: GroupsContext): SectionGroup[] {
             ] as Field[],
         },
     ];
+}
+
+/** What decides about the visibility beside the first condition, see getSectionVisibilityRule() */
+function moreVisibilityFields(context: GroupsContext): Field[] {
+    const { section } = context;
+    const count = Math.max(0, Math.min(parseInt(String(section.visibilityCount), 10) || 0, MAX_MORE_CONDITIONS));
+    const fields = [
+        {
+            type: 'select',
+            label: 'Further conditions',
+            attr: 'visibilityCount',
+            notStyle: true,
+            noTranslation: true,
+            title: 'help_visibility_count',
+            value: count.toString(),
+            options: Array.from({ length: MAX_MORE_CONDITIONS + 1 }, (_, i) => ({
+                label: i.toString(),
+                value: i.toString(),
+            })),
+        },
+        {
+            type: 'select',
+            label: 'Conditions together',
+            attr: 'visibilityLogic',
+            notStyle: true,
+            hidden: !count,
+            value: section.visibilityLogic || 'and',
+            options: [
+                { label: 'all fulfilled', value: 'and' },
+                { label: 'at least one fulfilled', value: 'or' },
+            ],
+        },
+    ] as Field[];
+    for (let i = 1; i <= count; i++) {
+        fields.push(
+            ...conditionFields(
+                context,
+                { oid: `visibilityOid${i}`, cond: `visibilityCond${i}`, val: `visibilityVal${i}` },
+                undefined,
+                {},
+                true,
+                // the first condition has no number, so the others are counted from 2
+                i + 1,
+            ),
+        );
+    }
+    fields.push(
+        ...([
+            {
+                type: 'text',
+                label: 'Only from time',
+                attr: 'visibilityFrom',
+                notStyle: true,
+                clearButton: true,
+                title: 'help_visibility_time',
+            },
+            {
+                type: 'text',
+                label: 'Only up to time',
+                attr: 'visibilityTo',
+                notStyle: true,
+                clearButton: true,
+                title: 'help_visibility_time',
+            },
+            {
+                type: 'number',
+                label: 'Show after (s)',
+                attr: 'visibilityShowDelay',
+                notStyle: true,
+                title: 'help_visibility_show_delay',
+            },
+            {
+                type: 'number',
+                label: 'Hide after (s)',
+                attr: 'visibilityHideDelay',
+                notStyle: true,
+                title: 'help_visibility_hide_delay',
+            },
+        ] as Field[]),
+    );
+    return fields;
 }
 
 /** Evaluates the `hidden` of a field against the section, the way the view attributes do against the view */

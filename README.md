@@ -276,6 +276,31 @@ Note that whenever you try to access a view where the current user has no permis
 If the user has no `read` permissions, the widget will not be rendered in the runtime. If user has no `write` permissions, the widget
 will not be rendered in edit mode.
 
+## Visibility by conditions
+A widget, and a whole section of the grid layout, can be shown only when it is needed: the remaining time while the
+washing machine runs, the camera after the doorbell, the card of the solar surplus. In the grid layout and in relative
+views the others close the gap. The settings are in the group `Visibility` of the attributes.
+
+| Setting                          | Meaning                                                                                                                         |
+|----------------------------------|---------------------------------------------------------------------------------------------------------------------------------|
+| Object ID, condition, value      | The first condition on a state                                                                                                  |
+| Further conditions               | Up to four more. Two conditions on the same state make a range, like `>= 10` and `< 20`                                         |
+| Conditions together              | All of them have to be fulfilled, or at least one                                                                               |
+| Only from time, only up to time  | The time of the day as `HH:MM`, in addition to the conditions. An end before the start is on the next day                       |
+| Show after (s)                   | The conditions have to be fulfilled for so long before it appears, so that it does not flicker around a limit                   |
+| Hide after (s)                   | It stays for so long after the conditions are not fulfilled anymore                                                             |
+
+Two conditions look at the age of a state, with the value in seconds: `updated within` at the last time it was written -
+for a doorbell that always writes the same value - and `changed within` at the last time its value changed.
+
+- The ages and the time of the day go by the clock of the device that shows the page. It should be set like the one of
+  the server.
+- If the page is opened while a delay runs, it goes on with the time that is left, as far as the states tell when the
+  conditions changed: with a boolean they do. Nobody knows what a number was before, so a widget whose condition asks
+  for a number is hidden at once in this case.
+- A hidden widget is not drawn and, for example, loads no camera picture, but it still receives its states. It is no
+  protection: for that, use the permissions.
+
 ## Settings
 ### Reload if sleep longer than
 When the screen of a tablet turns off, the browser stops the page. When it wakes up, the page works off every state change it missed and is slow for many seconds. With "Reload if sleep longer than (seconds)" in the project settings, the runtime reloads instead after a sleep that long, and reads the states once. A page in the background counts as asleep too, from when it is shown again.
@@ -468,7 +493,18 @@ IOB_URL=http://192.168.178.45:8082 npm run start  # an ioBroker on another machi
 -->
 ## Changelog
 ### **WORK IN PROGRESS**
+* (@GermanBluefox) Commands of the control interface that were set without a connection will not run after a reconnect, when the values of the states are read again (#784)
+* (@GermanBluefox) New tab `App` in the instance settings: a QR code that sets up the app ioBroker Visu with the connection, vis-2 and the chosen project
+* (@Voodoo2man) Fixed the missing channel above datapoint counts (#788)
 * (@GermanBluefox) Web components: a setting of the type `file` has a button that opens the file dialog, so that an own picture can be chosen or uploaded. Up to now it was a plain text field
+* (@GermanBluefox) Fixed copy/paste with Ctrl+C/Ctrl+V in the CSS editor in Chrome (#790)
+* (@typhosj) A widget with many bindings no longer blocks the page while its states arrive: every attribute is calculated once per state change instead of once per binding in it
+* (@typhosj) Views with many bindings respond faster, above all on wall tablets: the parsed binding is no longer copied for every calculation
+* (@typhosj) The runtime no longer downloads the code of the editor: the page preloaded it without ever using it
+* (jkvarel) The dialog "Manage views" has a search field to filter the views by their name or folder
+* (@GermanBluefox) Fixed: a project was sometimes shown with the CSS of the project `main` (#765)
+* (@GermanBluefox) Widgets and sections can be shown by several conditions, joined by "and" or "or", at a time of the day, and by how long ago a state was updated or changed. They can appear and disappear with a delay, e.g. ten minutes after the washing machine has finished
+* (@GermanBluefox) Fixed: a vis-1 widget stayed hidden if its visibility condition was not fulfilled twice in a row
 * (@GermanBluefox) Open pages no longer load again if vis-2 starts and only the times of its files have changed, e.g. after every takeover in a redundant pair or after the same version was installed again
 
 ### 2.21.0 (2026-12-28)

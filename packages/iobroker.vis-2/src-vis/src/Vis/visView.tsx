@@ -85,6 +85,8 @@ import {
     getSectionOpenStorageKey,
     getSectionPlacementStyle,
     getSectionStateIds,
+    getSectionVisibilityKey,
+    getSectionAgeStateIds,
     hasSectionHeader,
     isSectionOpen,
     isSectionVisible,
@@ -95,6 +97,7 @@ import {
     documentBackgroundDeclarations,
     getViewStyleStateIds,
 } from './visViewStyle';
+import { getWaitTime, leaveVisibility } from './visVisibility';
 import { hasWidthVisibility, isShownAtWidth } from './visWidthVisibility';
 import VisNavigation from './visNavigation';
 import { getBottomMenuInset, resolveNavigationSettings } from './visNavigationSettings';
@@ -325,6 +328,11 @@ class VisView extends React.Component<VisViewProps, VisViewState> {
     /** The states the sections of the grid layout and the CSS of the view listen to, see subscribeSectionStates() */
     private sectionStateIds: string[] = [];
 
+    /** The earliest time at which a section can appear or go without a state that changes, found while rendering */
+    private nextSectionVisibility: number | null = null;
+
+    private sectionVisibilityTimer: ReturnType<typeof setTimeout> | null = null;
+
     /** Ends the listener for `common.states` of the objects of these bindings, see componentDidMount() */
     private stopCommonStates: (() => void) | null = null;
 
@@ -514,6 +522,7 @@ class VisView extends React.Component<VisViewProps, VisViewState> {
                         !timeIds.includes(id) && timeIds.push(id);
                     }
                 });
+                getSectionAgeStateIds(section).forEach(id => !timeIds.includes(id) && timeIds.push(id));
             });
         }
         getViewStyleStateIds(settings?.style).forEach(id => !ids.includes(id) && ids.push(id));
@@ -530,11 +539,31 @@ class VisView extends React.Component<VisViewProps, VisViewState> {
         }
     }
 
+    /** Draw the sections again when the time alone can show or hide one, see getVisibility() */
+    private scheduleSectionVisibility(): void {
+        if (this.sectionVisibilityTimer) {
+            clearTimeout(this.sectionVisibilityTimer);
+            this.sectionVisibilityTimer = null;
+        }
+        const next = this.nextSectionVisibility;
+        // the next render says it anew, and one without the sections must not find the old time
+        this.nextSectionVisibility = null;
+        if (next !== null) {
+            this.sectionVisibilityTimer = setTimeout(
+                () => {
+                    this.sectionVisibilityTimer = null;
+                    this.forceUpdate();
+                },
+                getWaitTime(next, Date.now()),
+            );
+        }
+    }
+
     private onSectionStateChange = (id: string, state: ioBroker.State | null | undefined): void => {
         const val = state ? state.val : null;
         const known = `${id}.val` in this.state.sectionStates;
         if (known && this.state.sectionStates[`${id}.val`] === val && !this.sectionTimeIds.includes(id)) {
-            // only the time changed, and no header shows it: nothing to render
+            // only the time changed, and nothing depends on it: nothing to render
             return;
         }
         this.setState(prevState => {
@@ -833,6 +862,7 @@ class VisView extends React.Component<VisViewProps, VisViewState> {
         this.observeRelativeView();
         this.announceAdornerLayer();
         this.subscribeSectionStates();
+        this.scheduleSectionVisibility();
         // a binding with `states` in a header or in the CSS shows its text once `common.states` came in
         this.stopCommonStates =
             this.props.context.formatUtils?.onCommonStates?.(id => {
@@ -853,6 +883,11 @@ class VisView extends React.Component<VisViewProps, VisViewState> {
             clearTimeout(this.droppedOrderTimer);
             this.droppedOrderTimer = null;
         }
+        if (this.sectionVisibilityTimer) {
+            clearTimeout(this.sectionVisibilityTimer);
+            this.sectionVisibilityTimer = null;
+        }
+        this.storedSectionIds().forEach(id => leaveVisibility(getSectionVisibilityKey(this.props.view, id)));
         this.resizeObserver?.disconnect();
         this.resizeObserver = null;
         this.observedRelativeView = null;
@@ -2331,6 +2366,7 @@ class VisView extends React.Component<VisViewProps, VisViewState> {
         this.observeRelativeView();
         this.observeGridCells();
         this.subscribeSectionStates();
+        this.scheduleSectionVisibility();
         this.releaseDroppedSection();
 
         // the selection a press made has arrived through the props, see mouseDownOnView() - it also ends there when
@@ -2923,7 +2959,11 @@ class VisView extends React.Component<VisViewProps, VisViewState> {
             width: viewWidth,
             user: this.props.context.user,
             userGroups: this.props.context.userGroups,
+            view: this.props.view,
+            onNext: (next: number) =>
+                (this.nextSectionVisibility = Math.min(next, this.nextSectionVisibility ?? Number.MAX_SAFE_INTEGER)),
         };
+        this.nextSectionVisibility = null;
         // while a widget is dragged, and until the project carries where it was dropped, the drag decides. The
         // runtime leaves out the sections that are hidden; the editor shows them dimmed, so they can be edited.
         const gridDrag = this.state.gridDrag;

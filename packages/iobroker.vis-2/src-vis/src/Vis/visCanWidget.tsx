@@ -38,6 +38,7 @@ import { replaceGroupAttr, addClass, getUsedObjectIDsInWidget, isIdAttribute, is
 import VisBaseWidget, { type VisBaseWidgetState, WIDTH_HIDDEN_OPACITY } from './visBaseWidget';
 import { ensureLegacyLibs, isLegacyLibsLoaded } from './visLoadLegacy';
 import { getGridCellCss } from './visGridLayout';
+import { isVisibilityOidAttribute } from './visVisibility';
 
 interface WidgetDataWithParsedFilter extends WidgetData {
     wid: SingleWidgetId;
@@ -643,10 +644,13 @@ class VisCanWidget extends VisBaseWidget<VisCanWidgetState> {
             const widgetData = this.props.context.allWidgets[this.props.id]?.data;
             if (widgetData) {
                 if (
-                    VisBaseWidget.isWidgetHidden(widgetData, this.props.context.canStates, this.props.id) ||
+                    this.isHiddenByState(widgetData, this.props.context.canStates) ||
                     this.isWidgetFilteredOut(widgetData)
                 ) {
-                    this.widDiv._storedDisplay = this.widDiv.style.display;
+                    // hidden already, by another state or another value of the same: keep what it had before
+                    if (this.widDiv.style.display !== 'none') {
+                        this.widDiv._storedDisplay = this.widDiv.style.display;
+                    }
                     this.widDiv.style.display = 'none';
 
                     if (this.widDiv?._customHandlers?.onHide) {
@@ -662,6 +666,11 @@ class VisCanWidget extends VisBaseWidget<VisCanWidgetState> {
                 }
             }
         }
+    }
+
+    /** The time of the day, the age of a state or a delay may have shown or hidden the widget */
+    protected onVisibilityTime(): void {
+        this.updateVisibility();
     }
 
     // addGestures(widgetData: WidgetData): void {
@@ -1135,7 +1144,7 @@ class VisCanWidget extends VisBaseWidget<VisCanWidgetState> {
         this.boundIds[attr] = value;
         this.IDs.push(value);
 
-        if (attr === 'visibility-oid') {
+        if (isVisibilityOidAttribute(attr)) {
             this.props.context.linkContext.visibility[value] ||= [];
             this.props.context.linkContext.visibility[value].push({ view: this.props.view, widget: this.props.id });
         }

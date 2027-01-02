@@ -37,6 +37,7 @@ import {
     type WidgetHealthFinding,
     type WidgetReport,
 } from './lib/widgetReport';
+import { buildVisuAppCode, projectForCode, type VisuAppDeps } from './lib/visuApp';
 
 /** What `getStateUsages` keeps of a project: its usages, or why it has none; null if the folder holds no project */
 type ProjectUsages = { usages: ProjectUsage[]; error?: string } | null;
@@ -351,6 +352,13 @@ class VisAdapter extends Adapter {
             }
             return;
         }
+        if (msg?.command === 'visuAppProjects' || msg?.command === 'qrCode') {
+            // the tab "App" of the instance settings: the projects to choose from and the QR code for the app
+            if (msg.callback) {
+                await this.answerVisuApp(msg);
+            }
+            return;
+        }
         if (msg?.command === 'checkLicense' && msg.message && msg.callback) {
             // the socket lets this message through for users who may send nothing else, so it is not trusted
             if (typeof msg.message !== 'string' || !/^[a-z0-9_-]+$/i.test(msg.message)) {
@@ -382,6 +390,56 @@ class VisAdapter extends Adapter {
             } else {
                 this.sendTo(msg.from, msg.command, { error: 'already running' }, msg.callback);
             }
+        }
+    }
+
+    /**
+     * The answers for the tab "App" of the instance settings. The QR code may contain the password of iobroker.pro, so
+     * only admin gets it, and neither the code nor an error with it may be logged.
+     *
+     * @param msg - `visuAppProjects` or `qrCode`, its `message` may carry the chosen `project`
+     */
+    private async answerVisuApp(msg: ioBroker.Message): Promise<void> {
+        const projects = await this.projectNames();
+        if (msg.command === 'visuAppProjects') {
+            const options = projects.map(name => ({ label: name, value: name }));
+            this.sendTo(msg.from, msg.command, options, msg.callback);
+            return;
+        }
+        let code = '';
+        if (msg.from?.startsWith('system.adapter.admin.')) {
+            const deps: VisuAppDeps = {
+                getObject: id => this.getForeignObjectAsync(id),
+                getInstances: async adapter =>
+                    Object.values(await this.getForeignObjectsAsync(`system.adapter.${adapter}.*`, 'instance')),
+                isAlive: async id => !!(await this.getForeignStateAsync(`system.adapter.${id}.alive`))?.val,
+                sendTo: (id, command, message) => this.sendToAsync(id, command, message, { timeout: 5_000 }),
+                debug: text => this.log.debug(text),
+            };
+            const chosen = (msg.message as { project?: unknown } | undefined)?.project;
+            try {
+                code = await buildVisuAppCode(
+                    deps,
+                    projectForCode(projects, typeof chosen === 'string' ? chosen : undefined),
+                );
+            } catch (e) {
+                this.log.warn(`Cannot create the QR code for the app: ${(e as Error).message}`);
+            }
+        }
+        this.sendTo(msg.from, msg.command, code, msg.callback);
+    }
+
+    /** The folders with a project */
+    private async projectNames(): Promise<string[]> {
+        try {
+            const names = (await this.readDirAsync(this.namespace, '')).filter(dir => dir.isDir).map(dir => dir.file);
+            const exist = await Promise.all(
+                names.map(name => this.fileExistsAsync(this.namespace, `${name}/vis-views.json`)),
+            );
+            return names.filter((_name, i) => exist[i]);
+        } catch {
+            // no project yet
+            return [];
         }
     }
 

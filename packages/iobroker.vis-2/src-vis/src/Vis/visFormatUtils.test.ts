@@ -198,3 +198,58 @@ describe('a formula of a binding that fails', () => {
         expect(error.mock.calls[0][0]).toContain('TypeError');
     });
 });
+
+/**
+ * A widget calculates its bindings with every value that changes. The parsed binding is remembered, but it was
+ * copied through JSON for each calculation - on a wall tablet the most expensive function of a view switch.
+ */
+describe('the remembered bindings', () => {
+    const create = (editMode = false): VisFormatUtils => new VisFormatUtils({ vis: { editMode, states: {} } } as any);
+    const render = (utils: VisFormatUtils, format: string, value: unknown): string =>
+        utils.formatBinding({
+            format,
+            view: 'v',
+            wid: 'w000001',
+            widget: { tpl: '', data: {}, style: {} } as any,
+            widgetData: {},
+            values: { 'a.0.x.val': value },
+            moment: undefined,
+        });
+
+    it('are not copied for a calculation', () => {
+        const utils = create();
+        const format = '{v:a.0.x;v + 1} / {a.0.x;*(2)}';
+        expect(render(utils, format, 1)).toBe('2 / 2');
+
+        const parse = vi.spyOn(JSON, 'parse');
+        expect(render(utils, format, 2)).toBe('3 / 4');
+        expect(parse).not.toHaveBeenCalled();
+    });
+
+    it('give the same result with every calculation', () => {
+        const utils = create();
+        for (const format of ['{a.0.x;*(2);+(1)}', '{v:a.0.x;v > 1 ? "on" : "off"}', '{a.0.x;array(no,yes)}']) {
+            const first = render(utils, format, 1);
+            render(utils, format, undefined);
+            render(utils, format, 'text');
+            expect(render(utils, format, 1)).toBe(first);
+        }
+    });
+
+    it('cannot be changed by whoever asks for them', () => {
+        const utils = create();
+        const format = '{a.0.x;*(2)}';
+        for (let i = 0; i < 2; i++) {
+            const bindings = utils.extractBinding(format)!;
+            bindings[0].visOid = 'changed';
+            bindings[0].operations!.length = 0;
+        }
+        expect(render(utils, format, 4)).toBe('8');
+    });
+
+    it('are read anew in the editor, and a text without a binding has none', () => {
+        expect(render(create(true), '{a.0.x;*(2)}', 4)).toBe('8');
+        expect(create().extractBinding('')).toBe(null);
+        expect(create().extractBinding('text')).toBe(null);
+    });
+});

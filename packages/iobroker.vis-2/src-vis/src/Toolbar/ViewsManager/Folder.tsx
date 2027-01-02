@@ -58,6 +58,7 @@ interface FolderProps {
     editMode?: boolean;
     foldersCollapsed: string[];
     setFoldersCollapsed: (foldersCollapsed: string[]) => void;
+    collapseDisabled?: boolean;
     showDialog?: (dialog: 'add' | 'rename' | 'delete' | 'copy', view?: string | null, parentId?: string | null) => void;
     theme: VisTheme;
 }
@@ -129,6 +130,9 @@ const Folder: React.FC<FolderProps> = props => {
                     open={!props.foldersCollapsed.includes(props.folder.id)}
                     fontSize="inherit"
                     onClick={() => {
+                        if (props.collapseDisabled) {
+                            return;
+                        }
                         const foldersCollapsed = props.foldersCollapsed.includes(props.folder.id)
                             ? props.foldersCollapsed.filter(id => id !== props.folder.id)
                             : [...props.foldersCollapsed, props.folder.id];
@@ -140,6 +144,9 @@ const Folder: React.FC<FolderProps> = props => {
             <span
                 style={styles.folderName}
                 onClick={() => {
+                    if (props.collapseDisabled) {
+                        return;
+                    }
                     const foldersCollapsed: string[] = JSON.parse(JSON.stringify(props.foldersCollapsed));
                     const index = foldersCollapsed.indexOf(props.folder.id);
                     if (index !== -1) {
