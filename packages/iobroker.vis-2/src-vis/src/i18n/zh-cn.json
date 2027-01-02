@@ -1122,5 +1122,20 @@
   "basic_svgb_select_element": "点击图片或列表中的元素，将其绑定到状态。",
   "basic_svgb_error": "无法显示图片：%s",
   "basic_svgb_no_file": "请选择 SVG 图片",
-  "help_svg_binding": "您自己的 SVG 图片，其元素显示状态：文本、颜色、可见性、不透明度、旋转和液位——适用于供暖系统图、水箱或风向箭头。"
+  "help_svg_binding": "您自己的 SVG 图片，其元素显示状态：文本、颜色、可见性、不透明度、旋转和液位——适用于供暖系统图、水箱或风向箭头。",
+  "Further conditions": "更多条件",
+  "Conditions together": "条件组合",
+  "all fulfilled": "全部满足",
+  "at least one fulfilled": "至少满足一个",
+  "updated within": "在此时间内更新过（秒）",
+  "changed within": "在此时间内变化过（秒）",
+  "Only from time": "仅从此时间起",
+  "Only up to time": "仅到此时间止",
+  "Show after (s)": "延迟显示（秒）",
+  "Hide after (s)": "延迟隐藏（秒）",
+  "Enter the time as HH:MM": "请按 HH:MM 格式输入时间",
+  "help_visibility_count": "除第一个条件外，还有多少个针对其他状态的条件。",
+  "help_visibility_time": "仅在一天中的此时间段内显示，例如从 06:30 到 22:00，以显示页面的设备时钟为准。如果结束时间早于开始时间，则指第二天。",
+  "help_visibility_show_delay": "条件必须持续满足这么长时间后才会显示。这样可以避免数值在临界值附近波动时闪烁。",
+  "help_visibility_hide_delay": "条件不再满足后仍继续显示这么长时间，例如 600 表示洗衣机结束后再显示十分钟。"
 }

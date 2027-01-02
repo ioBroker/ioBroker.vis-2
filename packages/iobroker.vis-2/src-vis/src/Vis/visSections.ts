@@ -14,6 +14,12 @@ import type { VisStateCondition, ViewSection, WidgetData } from '@iobroker/types
 
 import { isConditionMet } from './visConditions';
 import { extractBinding } from './visUtils';
+import {
+    getSectionVisibilityConditions,
+    getSectionVisibilityRule,
+    getVisibility,
+    isAgeCondition,
+} from './visVisibility';
 import { isShownAtWidth, VISIBILITY_MAX_WIDTH, VISIBILITY_MIN_WIDTH } from './visWidthVisibility';
 
 /**
@@ -71,6 +77,8 @@ const NUMBER_ATTRIBUTES = [
     'headerGap',
     'visibilityMinWidth',
     'visibilityMaxWidth',
+    'visibilityShowDelay',
+    'visibilityHideDelay',
 ];
 
 /** The attributes that are on or off */
@@ -105,7 +113,7 @@ export function getSectionStateIds(section: ViewSection | undefined | null): str
             ids.push(trimmed);
         }
     };
-    add(section.visibilityOid);
+    getSectionVisibilityConditions(section).forEach(({ oid }) => add(oid));
     if (section.collapsible) {
         add(section.expandOid);
     }
@@ -113,6 +121,13 @@ export function getSectionStateIds(section: ViewSection | undefined | null): str
     add(section.value2Oid);
     valueEntries(section).forEach(([, value]) => getBindingStateIds(value).forEach(add));
     return ids;
+}
+
+/** The states whose time decides about the section, and not only their value: a new time is a change for them */
+export function getSectionAgeStateIds(section: ViewSection | undefined | null): string[] {
+    return getSectionVisibilityConditions(section)
+        .filter(({ cond }) => isAgeCondition(cond))
+        .map(({ oid }) => oid);
 }
 
 /**
@@ -171,6 +186,17 @@ export interface SectionVisibilityContext {
     width: number;
     user: string;
     userGroups: Record<string, ioBroker.Object> | undefined | null;
+    /** The name of the view, under which the delays of its sections are remembered */
+    view?: string;
+    /** The time in ms, if not the present one */
+    now?: number;
+    /** Gets the time at which the section has to be looked at again although no state has changed */
+    onNext?: (next: number) => void;
+}
+
+/** Under which the delays of a section are remembered, see getVisibility() */
+export function getSectionVisibilityKey(view: string | undefined, sectionId: string): string {
+    return `${view || ''}/section/${sectionId}`;
 }
 
 /** Whether the section is shown to this user at this width with these values of the states */
@@ -187,6 +213,19 @@ export function isSectionVisible(section: ViewSection | undefined | null, contex
     } as unknown as WidgetData;
     if (!isShownAtWidth(widths, context.width)) {
         return false;
+    }
+    const rule = getSectionVisibilityRule(section);
+    if (rule) {
+        const { visible, next } = getVisibility(
+            getSectionVisibilityKey(context.view, section.id),
+            rule,
+            context.states,
+            context.now ?? Date.now(),
+        );
+        if (next !== null) {
+            context.onNext?.(next);
+        }
+        return visible;
     }
     const oid = typeof section.visibilityOid === 'string' ? section.visibilityOid.trim() : '';
     if (oid) {

@@ -31,6 +31,7 @@ import type {
 import { deepClone, getMultiViewWidgetId, isMultiViewCopy } from '@/Utilities/utils';
 import { store, updateView, updateWidget } from '@/Store';
 import { applyManifest } from './visManifest';
+import { isVisibilityOidAttribute } from './visVisibility';
 
 declare global {
     interface Window {
@@ -612,8 +613,8 @@ export function getUsedObjectIDsInWidget(
                     }
 
                     // Visibility binding
-                    if (attr === 'visibility-oid') {
-                        let vid = data['visibility-oid'];
+                    if (isVisibilityOidAttribute(attr)) {
+                        let vid = data[attr];
 
                         if (widget.grouped) {
                             const vGroup = getWidgetGroup(views, view, wid);

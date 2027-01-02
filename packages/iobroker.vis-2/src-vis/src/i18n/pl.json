@@ -1122,5 +1122,20 @@
   "basic_svgb_select_element": "Kliknij element na obrazie lub na liście, aby powiązać go ze stanem.",
   "basic_svgb_error": "Nie można wyświetlić obrazu: %s",
   "basic_svgb_no_file": "Wybierz obraz SVG",
-  "help_svg_binding": "Własny obraz SVG, którego elementy pokazują stany: tekst, kolor, widoczność, krycie, obrót i poziom napełnienia - dla schematu ogrzewania, zbiornika lub strzałki wiatru."
+  "help_svg_binding": "Własny obraz SVG, którego elementy pokazują stany: tekst, kolor, widoczność, krycie, obrót i poziom napełnienia - dla schematu ogrzewania, zbiornika lub strzałki wiatru.",
+  "Further conditions": "Dodatkowe warunki",
+  "Conditions together": "Łączenie warunków",
+  "all fulfilled": "wszystkie spełnione",
+  "at least one fulfilled": "co najmniej jeden spełniony",
+  "updated within": "zaktualizowano w ciągu (s)",
+  "changed within": "zmieniono w ciągu (s)",
+  "Only from time": "Dopiero od godziny",
+  "Only up to time": "Tylko do godziny",
+  "Show after (s)": "Pokaż po (s)",
+  "Hide after (s)": "Ukryj po (s)",
+  "Enter the time as HH:MM": "Wpisz godzinę jako GG:MM",
+  "help_visibility_count": "Ile warunków dotyczących innych stanów jest oprócz pierwszego.",
+  "help_visibility_time": "Wyświetlane tylko w tych godzinach, np. od 06:30 do 22:00, według zegara urządzenia, które pokazuje stronę. Koniec wcześniejszy niż początek oznacza następny dzień.",
+  "help_visibility_show_delay": "Przez tyle czasu warunki muszą być spełnione, zanim element się pojawi. Zapobiega to migotaniu, gdy wartość waha się wokół granicy.",
+  "help_visibility_hide_delay": "Pozostaje widoczny przez tyle czasu po tym, jak warunki przestaną być spełnione, np. 600 dla dziesięciu minut po zakończeniu prania."
 }

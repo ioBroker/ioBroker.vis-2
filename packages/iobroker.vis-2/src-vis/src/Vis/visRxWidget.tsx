@@ -42,6 +42,7 @@ import type {
 import { deepClone, calculateOverflow } from '../Utilities/utils';
 import VisBaseWidget, { type VisBaseWidgetState } from './visBaseWidget';
 import { addClass, getUsedObjectIDsInWidget, isIdAttribute, isIdValue, isLocalStateId } from './visUtils';
+import { getWidgetVisibilityRule, isVisibilityOidAttribute } from './visVisibility';
 
 type VisRxWidgetProps = VisBaseWidgetProps;
 
@@ -529,7 +530,7 @@ export class VisRxWidget<
         this.boundIds[attr] = value;
         this.linkContext.IDs.push(value);
 
-        if (attr === 'visibility-oid') {
+        if (isVisibilityOidAttribute(attr)) {
             this.linkContext.visibility[value] ||= [];
             this.linkContext.visibility[value].push({ view: this.props.view, widget: this.props.id });
         }
@@ -566,6 +567,10 @@ export class VisRxWidget<
     componentDidMount(): void {
         super.componentDidMount();
         this.rxMounted = true;
+        if (getWidgetVisibilityRule(this.state.rxData as WidgetData | GroupData)) {
+            // a widget that is shown only at a time of the day waits for no state
+            this.onVisibilityTime();
+        }
 
         const localStateIds = this.linkContext.IDs.filter(id => isLocalStateId(id));
 
@@ -680,19 +685,11 @@ export class VisRxWidget<
             if (!this.isWidgetFilteredOut(newState.rxData as WidgetData | GroupData)) {
                 if (stateId) {
                     if (this.linkContext.visibility[stateId]) {
-                        return !VisBaseWidget.isWidgetHidden(
-                            newState.rxData as WidgetData | GroupData,
-                            newState.values || {},
-                            this.props.id,
-                        );
+                        return !this.isHiddenByState(newState.rxData as WidgetData | GroupData, newState.values || {});
                     }
                 } else {
                     // check if visible
-                    return !VisBaseWidget.isWidgetHidden(
-                        newState.rxData as WidgetData | GroupData,
-                        newState.values || {},
-                        this.props.id,
-                    );
+                    return !this.isHiddenByState(newState.rxData as WidgetData | GroupData, newState.values || {});
                 }
             } else {
                 return false;
@@ -700,6 +697,22 @@ export class VisRxWidget<
         }
 
         return true;
+    }
+
+    /** The time of the day, the age of a state or a delay may have shown or hidden the widget */
+    protected onVisibilityTime(): void {
+        const userGroups = this.state.rxData?.['visibility-groups'];
+        const visible =
+            this.checkVisibility() &&
+            // as onStateChanged() decides it: everything but "disabled" hides
+            !(
+                userGroups?.length &&
+                this.state.rxData['visibility-groups-action'] !== 'disabled' &&
+                !this.isUserMemberOfGroup(this.props.context.user, userGroups)
+            );
+        if (visible !== this.state.visible) {
+            this.setState({ visible });
+        }
     }
 
     onPropertiesUpdated(): void {

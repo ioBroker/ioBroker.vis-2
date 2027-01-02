@@ -338,6 +338,10 @@ function viewIds(settings: unknown): { part: 'menu' | 'css' | 'section'; section
             }
             const place = new PlaceIds();
             place.add(section.visibilityOid, ['read']);
+            // the further conditions, see getSectionVisibilityRule()
+            for (let i = 1; i <= Math.min(Number(section.visibilityCount) || 0, 4); i++) {
+                place.add(section[`visibilityOid${i}`], ['read']);
+            }
             if (section.collapsible) {
                 place.add(section.expandOid, ['read']);
             }
