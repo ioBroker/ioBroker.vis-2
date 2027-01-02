@@ -5,7 +5,7 @@
         "rootDir": "./",
         "inlineSources": true,
         "lib": ["es2018", "DOM"],
-        "types": ["@iobroker/types"],
+        "types": ["node", "@iobroker/types"],
         "strict": true,
         "skipLibCheck": true
     },

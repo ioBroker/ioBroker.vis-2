@@ -731,7 +731,8 @@ function calcProject(
     void objects.readFile(
         `vis-2.${instance}`,
         `/${project.file}/vis-views.json`,
-        (err: Error | null | undefined, data?: Buffer | string, _mimeType?: string): void => {
+        null,
+        (err: Error | null | undefined, data?: Buffer | string | null, _mimeType?: string): void => {
             let json: Project;
             try {
                 json = JSON.parse(data?.toString() || '{}');

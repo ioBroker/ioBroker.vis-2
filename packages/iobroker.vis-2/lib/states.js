@@ -628,7 +628,7 @@ function calcProject(objects, projects, instance, result, callback) {
         return;
     }
     // calculate the data points in one project
-    void objects.readFile(`vis-2.${instance}`, `/${project.file}/vis-views.json`, (err, data, _mimeType) => {
+    void objects.readFile(`vis-2.${instance}`, `/${project.file}/vis-views.json`, null, (err, data, _mimeType) => {
         let json;
         try {
             json = JSON.parse(data?.toString() || '{}');

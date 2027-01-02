@@ -169,6 +169,9 @@ export default defineConfig({
         // (no caret) in package.json because the init behaviour has changed between
         // releases (earlier versions prefixed the name with `__mfe_internal__`).
         // Do not loosen those pins without re-verifying the host name in remoteEntry.js.
+        // 1.26.2 and 1.26.3 of the plugin do not work here: they split the shared modules into chunks that import
+        // each other, and both pages stay black with `n is not a function`. The build and the unit tests pass,
+        // only a browser shows it: open both pages, or run `npm run test-gui`, before you take a newer one.
         federation({
             name: 'iobroker_vis',
             shared: moduleFederationShared(),
