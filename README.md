@@ -492,7 +492,7 @@ IOB_URL=http://192.168.178.45:8082 npm run start  # an ioBroker on another machi
     ### **WORK IN PROGRESS**
 -->
 ## Changelog
-### **WORK IN PROGRESS**
+### 2.22.0 (2027-01-02)
 * (@GermanBluefox) Commands of the control interface that were set without a connection will not run after a reconnect, when the values of the states are read again (#784)
 * (@GermanBluefox) New tab `App` in the instance settings: a QR code that sets up the app ioBroker Visu with the connection, vis-2 and the chosen project
 * (@Voodoo2man) Fixed the missing channel above datapoint counts (#788)
@@ -547,9 +547,6 @@ IOB_URL=http://192.168.178.45:8082 npm run start  # an ioBroker on another machi
 * (@GermanBluefox) A widget no longer stands still on a state that changes more often than every 50 ms (#762). Each change started the short wait before the widget is drawn anew, so the widget stood still as long as the changes kept coming and jumped on only in a pause - for a fast PLC value every few seconds, on all clients at the same time. Now it is drawn at least every 50 ms with the latest value
 * (@GermanBluefox) The fill level widget can also warn from above (#764): besides "Warn below" it has "Warn above", for a septic tank or a waste water tank that must not run over
 * (@GermanBluefox) Media player widget: the icons of the previous and next buttons stand in the middle of their buttons, and the knob of the volume slider no longer covers the mute button when it is all the way to the left (#757)
-
-### 2.20.18 (2026-12-11)
-* (@GermanBluefox) admin shows where the views use states (message `getStateUsages`); its links open the editor at the widget
 
 ## License
  Copyright (c) 2021-2027 Denis Haev, https://github.com/GermanBluefox <dogafox@gmail.com>,
