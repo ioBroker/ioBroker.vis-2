@@ -564,7 +564,7 @@ class VisAdapter extends Adapter {
             readAdminFile: async (adapter, file) => {
                 try {
                     const { file: data } = await this.readFileAsync(`${adapter}.admin`, file);
-                    return data.toString();
+                    return data?.toString() ?? null;
                 } catch {
                     return null;
                 }
@@ -673,7 +673,9 @@ class VisAdapter extends Adapter {
             }
             try {
                 const { file } = await this.readFileAsync(this.namespace, `${dir.file}/vis-views.json`);
-                projects.push(projectInfo(dir.file, JSON.parse(file.toString())));
+                if (file !== null) {
+                    projects.push(projectInfo(dir.file, JSON.parse(file.toString())));
+                }
             } catch {
                 // a folder without a project, e.g. of images
             }
@@ -778,6 +780,9 @@ class VisAdapter extends Adapter {
         let text: string;
         try {
             const { file } = await this.readFileAsync(this.namespace, `${name}/vis-views.json`);
+            if (file === null) {
+                return null;
+            }
             text = file.toString();
         } catch {
             // a folder without a project, e.g. of images
@@ -966,7 +971,7 @@ class VisAdapter extends Adapter {
             try {
                 const file = await this.readFileAsync('vis-2', 'index.html');
                 if (typeof file === 'object') {
-                    uploadedIndexHtml = file.file.toString('utf8');
+                    uploadedIndexHtml = file.file?.toString('utf8') ?? '';
                 } else {
                     uploadedIndexHtml = (file as string).toString();
                 }
@@ -985,7 +990,7 @@ class VisAdapter extends Adapter {
             try {
                 const file = await this.readFileAsync('vis-2', 'edit.html');
                 if (typeof file === 'object') {
-                    uploadedEditHtml = file.file.toString('utf8');
+                    uploadedEditHtml = file.file?.toString('utf8') ?? '';
                 } else {
                     uploadedEditHtml = (file as string).toString();
                 }
@@ -1208,7 +1213,7 @@ if (typeof exports !== 'undefined') {
         let currentConfigJs: string;
         try {
             const file = await this.readFileAsync('vis-2', 'config.js');
-            currentConfigJs = file.file.toString('utf8');
+            currentConfigJs = file.file?.toString('utf8') ?? '';
         } catch {
             // ignore
             currentConfigJs = '';
@@ -1945,7 +1950,10 @@ if (typeof exports !== 'undefined') {
                 );
             } else {
                 const data = await this.readFileAsync(sourceId, `${sourcePath}/${files[f].file}`);
-                await this.writeFileAsync(targetId, `${targetPath}/${files[f].file}`, data.file);
+                // null: the storage lists the file, but its content is lost
+                if (data.file !== null) {
+                    await this.writeFileAsync(targetId, `${targetPath}/${files[f].file}`, data.file);
+                }
             }
         }
     }

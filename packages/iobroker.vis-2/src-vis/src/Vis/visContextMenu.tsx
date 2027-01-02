@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
-import { toPng } from 'html-to-image';
 
 import { Widgets as WidgetIcon, Lock as LockIcon, LockOpen as LockOpenIcon } from '@mui/icons-material';
 import { BiImport, BiExport, BiCut, BiCopy, BiPaste } from 'react-icons/bi';
@@ -284,6 +283,8 @@ const VisContextMenu = (props: VisContextMenuProps): React.JSX.Element | null =>
                                     if (el) {
                                         const cachePosition = el.style.position;
                                         el.style.position = 'initial';
+                                        // big, and needed only here
+                                        const { toPng } = await import('html-to-image');
                                         const dataUrl = await toPng(el);
                                         el.style.position = cachePosition;
                                         // create image of widget

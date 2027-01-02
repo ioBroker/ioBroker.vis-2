@@ -38,7 +38,7 @@ describe('Datapoint count service', () => {
         };
         const results = await calculate({
             readDir: (_id, _name, _options, cb) => cb(null, [{ file: 'demo', isDir: true }]),
-            readFile: (_id, _name, cb) => cb(null, JSON.stringify(project)),
+            readFile: (_id, _name, _options, cb) => cb(null, JSON.stringify(project)),
         });
         assert.deepEqual(results, [
             { id: 'vis-2.0.datapoints.demo', val: 2 },
