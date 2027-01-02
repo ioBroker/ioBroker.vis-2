@@ -174,6 +174,33 @@ describe(`Test ${adapterShortName} adapter`, function () {
         );
     });
 
+    it(`Test ${adapterShortName} adapter: does not upload the same files again if only their times differ`, async function () {
+        this.timeout(600000);
+        const lastUpload = await waitForUpload(0, 300);
+        const id = `${adapterShortName}.0.info.uploadedFingerprint`;
+        const { val: before } = await getState(id);
+        const www = path.join(__dirname, `../tmp/node_modules/iobroker.${adapterShortName}/www`);
+
+        // the other host of a redundant pair has the same files, written at another time
+        await restartAdapter(() => {
+            const time = new Date(Date.now() - 60000);
+            for (const file of fs.readdirSync(www, { recursive: true })) {
+                fs.utimesSync(path.join(www, file), time, time);
+            }
+        });
+
+        let fingerprint = before;
+        for (let i = 0; i < 300 && fingerprint === before; i++) {
+            await new Promise(resolve => setTimeout(resolve, 1000));
+            fingerprint = (await getState(id)).val;
+        }
+        const [[oldTimes, oldContent], [times, content]] = [before, fingerprint].map(val => val.split(' '));
+        assert.notStrictEqual(times, oldTimes, 'vis-2 did not look at its files');
+        assert.strictEqual(content, oldContent);
+        const { ts } = await getState(`${adapterShortName}.0.info.uploaded`);
+        assert.strictEqual(ts, lastUpload, 'every open page would load again');
+    });
+
     it(`Test ${adapterShortName} adapter: follows a widget adapter that is installed and deleted while it runs`, async function () {
         this.timeout(600000);
         // a vis-1 widget adapter as the controller leaves it in node_modules, next to vis-2
