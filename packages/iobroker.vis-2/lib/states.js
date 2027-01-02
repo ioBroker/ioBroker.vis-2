@@ -443,8 +443,8 @@ function getUsedObjectIDsInWidget(views, view, wid, linkContext, onId) {
                         }
                     }
                     // Visibility binding
-                    if (attr === 'visibility-oid') {
-                        let vid = data['visibility-oid'];
+                    if (/^visibility-oid\d*$/.test(attr)) {
+                        let vid = data[attr];
                         if (widget.grouped) {
                             const vGroup = getWidgetGroup(views, view, wid);
                             if (vGroup) {

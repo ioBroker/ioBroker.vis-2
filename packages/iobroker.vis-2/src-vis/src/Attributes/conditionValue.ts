@@ -1,6 +1,7 @@
-import type { VisStateCondition } from '@iobroker/types-vis-2';
+import type { VisStateCondition, VisVisibilityCondition } from '@iobroker/types-vis-2';
 
 import { STATE_CONDITIONS } from '@/Vis/visConditions';
+import { AGE_CONDITIONS } from '@/Vis/visVisibility';
 
 /**
  * What the value of a condition on a state can be, read from the object of the state: the editor offers the
@@ -105,16 +106,21 @@ export function getAllowedConditions(kind: ConditionValueKind['kind']): readonly
 /**
  * The conditions the editor offers: the ones that fit, and the stored one as well if it does not fit - it is what
  * the runtime uses, so the editor must not pretend it were another.
+ *
+ * @param kind - what kind of value the state has
+ * @param stored - the condition in use
+ * @param withAge - also the conditions on the age of the state; only what is shown or hidden understands them
  */
 export function getOfferedConditions(
     kind: ConditionValueKind['kind'],
-    stored: VisStateCondition | null | undefined,
-): VisStateCondition[] {
-    const allowed = [...getAllowedConditions(kind)];
-    if (stored && !allowed.includes(stored) && STATE_CONDITIONS.includes(stored)) {
+    stored: VisVisibilityCondition | null | undefined,
+    withAge = false,
+): VisVisibilityCondition[] {
+    const allowed: VisVisibilityCondition[] = [...getAllowedConditions(kind)];
+    if (stored && !allowed.includes(stored) && (STATE_CONDITIONS as readonly string[]).includes(stored)) {
         allowed.push(stored);
     }
-    return allowed;
+    return withAge ? [...allowed, ...AGE_CONDITIONS] : allowed;
 }
 
 /**

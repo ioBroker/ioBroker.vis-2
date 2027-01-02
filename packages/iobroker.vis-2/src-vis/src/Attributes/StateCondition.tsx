@@ -3,10 +3,11 @@ import React, { useEffect, useState } from 'react';
 import { Button, InputAdornment, MenuItem, Select, TextField } from '@mui/material';
 
 import { I18n, SelectID, type Connection } from '@iobroker/gui-components';
-import type { VisStateCondition, VisTheme } from '@iobroker/types-vis-2';
+import type { VisTheme, VisVisibilityCondition } from '@iobroker/types-vis-2';
 
 import commonStyles from '@/Utilities/styles';
 import { conditionNeedsValue } from '@/Vis/visConditions';
+import { isAgeCondition } from '@/Vis/visVisibility';
 
 import {
     getConditionValueKind,
@@ -59,7 +60,7 @@ export function getObjectName(object: ioBroker.Object | null | undefined): strin
     return typeof name === 'object' ? name[I18n.getLanguage()] || name.en || '' : name;
 }
 
-const CONDITION_LABELS: Record<VisStateCondition, string> = {
+const CONDITION_LABELS: Record<VisVisibilityCondition, string> = {
     '==': 'equal',
     '!=': 'not equal',
     '<': 'less',
@@ -70,6 +71,8 @@ const CONDITION_LABELS: Record<VisStateCondition, string> = {
     'not consist': 'does not contain',
     exist: 'has a value',
     'not exist': 'has no value',
+    'updated within': 'updated within',
+    'changed within': 'changed within',
 };
 
 interface StateIdFieldProps {
@@ -132,19 +135,21 @@ export function StateIdField(props: StateIdFieldProps): React.JSX.Element {
     );
 }
 
-interface ConditionSelectProps {
+interface ConditionSelectProps<T extends VisVisibilityCondition> {
     oid: string | null | undefined;
-    value: VisStateCondition | null | undefined;
+    value: T | null | undefined;
     socket: Connection;
     disabled: boolean;
-    onChange: (condition: VisStateCondition) => void;
+    /** Offer the conditions on the age of the state as well */
+    withAge?: VisVisibilityCondition extends T ? boolean : false;
+    onChange: (condition: T) => void;
 }
 
 /** How the value is compared: only the conditions that make sense for the state, e.g. = and ≠ for a boolean */
-export function ConditionSelect(props: ConditionSelectProps): React.JSX.Element {
+export function ConditionSelect<T extends VisVisibilityCondition>(props: ConditionSelectProps<T>): React.JSX.Element {
     const valueKind = useConditionValueKind(props.socket, props.oid);
-    const conditions = getOfferedConditions(valueKind.kind, props.value);
-    const value = props.value && conditions.includes(props.value) ? props.value : '==';
+    const conditions = getOfferedConditions(valueKind.kind, props.value, props.withAge);
+    const value: VisVisibilityCondition = props.value && conditions.includes(props.value) ? props.value : '==';
 
     return (
         <Select
@@ -152,7 +157,7 @@ export function ConditionSelect(props: ConditionSelectProps): React.JSX.Element 
             fullWidth
             disabled={props.disabled}
             value={value}
-            onChange={e => props.onChange(e.target.value)}
+            onChange={e => props.onChange(e.target.value as T)}
             sx={{
                 ...commonStyles.clearPadding,
                 '& .MuiSelect-select': { ...commonStyles.clearPadding, ...commonStyles.fieldContent },
@@ -163,7 +168,7 @@ export function ConditionSelect(props: ConditionSelectProps): React.JSX.Element 
                     key={condition}
                     value={condition}
                 >
-                    {conditionNeedsValue(condition)
+                    {!isAgeCondition(condition) && conditionNeedsValue(condition)
                         ? `${condition}  ${I18n.t(CONDITION_LABELS[condition])}`
                         : I18n.t(CONDITION_LABELS[condition])}
                 </MenuItem>
@@ -174,6 +179,8 @@ export function ConditionSelect(props: ConditionSelectProps): React.JSX.Element 
 
 interface ConditionValueFieldProps {
     oid: string | null | undefined;
+    /** With a condition on the age of the state the value is a time, whatever the state has */
+    cond?: VisVisibilityCondition | null;
     value: string | number | boolean | null | undefined;
     socket: Connection;
     disabled: boolean;
@@ -182,7 +189,10 @@ interface ConditionValueFieldProps {
 
 /** What the state is compared with, in the input that fits the state: a choice, a number or a text */
 export function ConditionValueField(props: ConditionValueFieldProps): React.JSX.Element {
-    const valueKind = useConditionValueKind(props.socket, props.oid);
+    const stateKind = useConditionValueKind(props.socket, props.oid);
+    const valueKind: ConditionValueKind = isAgeCondition(props.cond)
+        ? { kind: 'number', min: 0, unit: 's' }
+        : stateKind;
     const selectSx = {
         ...commonStyles.clearPadding,
         '& .MuiSelect-select': { ...commonStyles.clearPadding, ...commonStyles.fieldContent },

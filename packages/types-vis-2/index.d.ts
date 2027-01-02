@@ -1312,8 +1312,23 @@ export interface ViewSection {
     // --- visibility (runtime; the editor only dims a hidden section)
     /** The section is shown only if this state fulfills `visibilityCond` with `visibilityVal` */
     visibilityOid?: string | null;
-    visibilityCond?: VisStateCondition | null;
+    visibilityCond?: VisVisibilityCondition | null;
     visibilityVal?: string | number | boolean | null;
+    /** How many further conditions there are: `visibilityOid1`, `visibilityCond1`, `visibilityVal1` and so on */
+    visibilityCount?: number | string | null;
+    [oid: `visibilityOid${number}`]: string | null | undefined;
+    [cond: `visibilityCond${number}`]: VisVisibilityCondition | null | undefined;
+    [val: `visibilityVal${number}`]: string | number | boolean | null | undefined;
+    /** Whether all conditions have to be fulfilled, or one is enough */
+    visibilityLogic?: 'and' | 'or' | null;
+    /** The section is shown only from this time of the day on, like `22:00` */
+    visibilityFrom?: string | null;
+    /** The section is shown only up to this time of the day; an earlier one than `visibilityFrom` is on the next day */
+    visibilityTo?: string | null;
+    /** The conditions have to be fulfilled for so long before the section is shown, in seconds */
+    visibilityShowDelay?: number | string | null;
+    /** The section stays for so long after the conditions are not fulfilled anymore, in seconds */
+    visibilityHideDelay?: number | string | null;
     /** The section is shown only to the members of these groups (the part of the id after `system.group.`) */
     visibilityGroups?: string[] | null;
     /** The section is shown only if the view is at least this wide, in px */
@@ -1344,6 +1359,9 @@ export type VisStateCondition =
     | 'not consist'
     | 'exist'
     | 'not exist';
+
+/** What decides about the visibility can also be the age of the state, with the value in seconds */
+export type VisVisibilityCondition = VisStateCondition | 'updated within' | 'changed within';
 
 export interface View {
     activeWidgets: string[];

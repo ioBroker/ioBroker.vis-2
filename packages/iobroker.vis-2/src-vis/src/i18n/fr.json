@@ -1122,5 +1122,20 @@
   "basic_svgb_select_element": "Cliquez sur un élément dans l’image ou dans la liste pour le lier à un état.",
   "basic_svgb_error": "L’image ne peut pas être affichée : %s",
   "basic_svgb_no_file": "Choisissez une image SVG",
-  "help_svg_binding": "Une image SVG à vous dont les éléments montrent des états : texte, couleur, visibilité, opacité, rotation et niveau de remplissage - pour un schéma de chauffage, un réservoir ou une flèche de vent."
+  "help_svg_binding": "Une image SVG à vous dont les éléments montrent des états : texte, couleur, visibilité, opacité, rotation et niveau de remplissage - pour un schéma de chauffage, un réservoir ou une flèche de vent.",
+  "Further conditions": "Conditions supplémentaires",
+  "Conditions together": "Combinaison des conditions",
+  "all fulfilled": "toutes remplies",
+  "at least one fulfilled": "au moins une remplie",
+  "updated within": "mis à jour depuis moins de (s)",
+  "changed within": "modifié depuis moins de (s)",
+  "Only from time": "Seulement à partir de (heure)",
+  "Only up to time": "Seulement jusqu'à (heure)",
+  "Show after (s)": "Afficher après (s)",
+  "Hide after (s)": "Masquer après (s)",
+  "Enter the time as HH:MM": "Saisissez l'heure au format HH:MM",
+  "help_visibility_count": "Nombre de conditions sur d'autres états en plus de la première.",
+  "help_visibility_time": "Affiché seulement dans cette plage horaire, par exemple de 06:30 à 22:00, selon l'horloge de l'appareil qui affiche la page. Une fin antérieure au début se rapporte au lendemain.",
+  "help_visibility_show_delay": "Les conditions doivent être remplies pendant cette durée avant l'affichage. Cela évite le clignotement lorsqu'une valeur oscille autour d'une limite.",
+  "help_visibility_hide_delay": "L'élément reste affiché pendant cette durée après que les conditions ne sont plus remplies, par exemple 600 pour dix minutes après la fin du lave-linge."
 }

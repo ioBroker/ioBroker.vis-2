@@ -1197,5 +1197,20 @@
   "basic_svgb_select_element": "Klicken Sie auf ein Element im Bild oder in der Liste, um es an einen Zustand zu binden.",
   "basic_svgb_error": "Das Bild kann nicht angezeigt werden: %s",
   "basic_svgb_no_file": "Wählen Sie ein SVG-Bild",
-  "help_svg_binding": "Ein eigenes SVG-Bild, dessen Elemente Zustände zeigen: Text, Farbe, Sichtbarkeit, Deckkraft, Drehung und Füllstand - für ein Anlagenschema, einen Tank oder einen Windpfeil."
+  "help_svg_binding": "Ein eigenes SVG-Bild, dessen Elemente Zustände zeigen: Text, Farbe, Sichtbarkeit, Deckkraft, Drehung und Füllstand - für ein Anlagenschema, einen Tank oder einen Windpfeil.",
+  "Further conditions": "Weitere Bedingungen",
+  "Conditions together": "Verknüpfung",
+  "all fulfilled": "alle erfüllt",
+  "at least one fulfilled": "mindestens eine erfüllt",
+  "updated within": "aktualisiert innerhalb von (s)",
+  "changed within": "geändert innerhalb von (s)",
+  "Only from time": "Erst ab Uhrzeit",
+  "Only up to time": "Nur bis Uhrzeit",
+  "Show after (s)": "Einblenden nach (s)",
+  "Hide after (s)": "Ausblenden nach (s)",
+  "Enter the time as HH:MM": "Uhrzeit als HH:MM eingeben",
+  "help_visibility_count": "Wie viele Bedingungen auf andere Datenpunkte es zusätzlich zur ersten gibt.",
+  "help_visibility_time": "Wird nur innerhalb dieser Uhrzeit angezeigt, z. B. von 06:30 bis 22:00, nach der Uhr des Geräts, das die Seite zeigt. Liegt das Ende vor dem Anfang, gilt es für den nächsten Tag.",
+  "help_visibility_show_delay": "So lange müssen die Bedingungen erfüllt sein, bevor es erscheint. Das verhindert Flackern, wenn ein Wert um eine Grenze schwankt.",
+  "help_visibility_hide_delay": "So lange bleibt es stehen, nachdem die Bedingungen nicht mehr erfüllt sind, z. B. 600 für zehn Minuten nach dem Ende der Waschmaschine."
 }

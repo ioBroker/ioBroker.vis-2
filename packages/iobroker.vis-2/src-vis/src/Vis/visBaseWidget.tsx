@@ -40,6 +40,7 @@ import type {
 import { addClass, removeClass, replaceGroupAttr } from './visUtils';
 import { isShownAtWidth } from './visWidthVisibility';
 import { isHiddenByCondition } from './visConditions';
+import { getVisibility, getWaitTime, getWidgetVisibilityRule, leaveVisibility } from './visVisibility';
 
 /** How much of a widget the editor shows that is not shown at the width of its view */
 export const WIDTH_HIDDEN_OPACITY = 0.3;
@@ -227,6 +228,12 @@ class VisBaseWidget<TState extends Partial<VisBaseWidgetState> = VisBaseWidgetSt
 
     private updateInterval?: ReturnType<typeof setTimeout>;
 
+    /** Looks at the visibility again when the time alone can change it, see isHiddenByState() */
+    private visibilityTimer?: ReturnType<typeof setTimeout>;
+
+    /** The widget is on the page, so it may start `visibilityTimer` */
+    private visibilityWatched = false;
+
     private pressTimeout?: ReturnType<typeof setTimeout>;
 
     /**
@@ -331,6 +338,7 @@ class VisBaseWidget<TState extends Partial<VisBaseWidgetState> = VisBaseWidgetSt
     }
 
     componentDidMount(): void {
+        this.visibilityWatched = true;
         // register service ref by view for resize and move only in edit mode
         this.props.askView?.('register', {
             id: this.props.id,
@@ -449,6 +457,11 @@ class VisBaseWidget<TState extends Partial<VisBaseWidgetState> = VisBaseWidgetSt
 
     componentWillUnmount(): void {
         cancelMarksUpdate(this);
+
+        this.visibilityWatched = false;
+        this.visibilityTimer && clearTimeout(this.visibilityTimer);
+        this.visibilityTimer = undefined;
+        leaveVisibility(this.getVisibilityKey());
 
         this.updateInterval && clearInterval(this.updateInterval);
         this.updateInterval = undefined;
@@ -1420,6 +1433,43 @@ class VisBaseWidget<TState extends Partial<VisBaseWidgetState> = VisBaseWidgetSt
             widgetData['visibility-val'],
             id,
         );
+    }
+
+    /**
+     * Whether the conditions of the widget on states and on the time hide it at this moment. If the time alone can
+     * change that, onVisibilityTime() is called then.
+     */
+    protected isHiddenByState(widgetData: WidgetData | GroupData, states: VisRxWidgetStateValues): boolean {
+        if (this.visibilityTimer) {
+            clearTimeout(this.visibilityTimer);
+            this.visibilityTimer = undefined;
+        }
+        const rule = getWidgetVisibilityRule(widgetData);
+        if (!rule) {
+            return VisBaseWidget.isWidgetHidden(widgetData, states, this.props.id);
+        }
+        const now = Date.now();
+        const { visible, next } = getVisibility(this.getVisibilityKey(), rule, states, now);
+        if (next !== null && this.visibilityWatched) {
+            this.visibilityTimer = setTimeout(
+                () => {
+                    this.visibilityTimer = undefined;
+                    this.onVisibilityTime();
+                },
+                getWaitTime(next, now),
+            );
+        }
+        return !visible;
+    }
+
+    /** Under which the delays of the visibility of this widget are remembered */
+    private getVisibilityKey(): string {
+        return `${this.props.view}/${this.props.id}`;
+    }
+
+    /** The time of the day, the age of a state or a delay may have shown or hidden the widget, see isHiddenByState() */
+    protected onVisibilityTime(): void {
+        // the two kinds of widgets show and hide themselves in their own way
     }
 
     /**

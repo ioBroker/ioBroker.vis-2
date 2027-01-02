@@ -1,4 +1,4 @@
-import type { VisStateCondition } from '@iobroker/types-vis-2';
+import type { VisStateCondition, VisVisibilityCondition } from '@iobroker/types-vis-2';
 
 /**
  * The conditions on the value of a state that show or hide something: the visibility of a widget since vis-1,
@@ -21,7 +21,7 @@ export const STATE_CONDITIONS: readonly VisStateCondition[] = [
 ];
 
 /** These compare nothing - they only ask whether the state has a value */
-export function conditionNeedsValue(condition: VisStateCondition | null | undefined): boolean {
+export function conditionNeedsValue(condition: VisVisibilityCondition | null | undefined): boolean {
     return condition !== 'exist' && condition !== 'not exist';
 }
 
